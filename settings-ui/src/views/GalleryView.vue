@@ -118,7 +118,7 @@ async function use(e, target = 'normal') {
           </div>
           <div class="flex gap-1">
             <button class="btn btn-primary btn-xs flex-1 gap-1" @click="use(e, 'normal')"><Icon name="download" :size="12"/> {{ t('useThis') }}</button>
-            <button class="btn btn-xs btn-ghost border-2 border-neutral flex-1 gap-1" @click="use(e, 'hover')"><Icon name="mouse-pointer-2" :size="12"/> {{ t('useThisHover') }}</button>
+            <button class="btn btn-primary btn-xs flex-1 gap-1" @click="use(e, 'hover')"><Icon name="download" :size="12"/> {{ t('useThisHover') }}</button>
           </div>
         </div>
       </div>

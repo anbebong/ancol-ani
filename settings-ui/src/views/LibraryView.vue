@@ -160,7 +160,7 @@ function onDrop(e) {
 
           <div class="flex gap-2">
             <button class="btn btn-primary btn-sm flex-1 gap-1" @click="use(g, 'normal')"><Icon name="download"/> {{ t('useThis') }}</button>
-            <button class="btn btn-sm btn-ghost border-2 border-neutral flex-1 gap-1" @click="use(g, 'hover')"><Icon name="mouse-pointer-2"/> {{ t('useThisHover') }}</button>
+            <button class="btn btn-primary btn-sm flex-1 gap-1" @click="use(g, 'hover')"><Icon name="download"/> {{ t('useThisHover') }}</button>
           </div>
 
           <template v-if="g.isPublic">
