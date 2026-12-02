@@ -33,7 +33,7 @@ body {
 }
 
 .card {
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   box-shadow: 4px 4px 0 #000 !important;
 }
 .alert { box-shadow: 3px 3px 0 #000 !important; }
@@ -52,7 +52,7 @@ body {
    daisyUI's flat solid fill. */
 .btn-primary {
   background: var(--grad-accent) !important;
-  border-color: #35335a !important;
+  border-color: oklch(var(--n)) !important;
 }
 
 .input, .file-input {
@@ -75,7 +75,7 @@ body {
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #8d89a8;
+  color: oklch(var(--bc) / 0.6);
 }
 
 /* ---------- app shell ---------- */
@@ -105,9 +105,9 @@ body {
 
 .app-header {
   flex-shrink: 0;
-  background: rgba(20, 20, 43, 0.92);
+  background: oklch(var(--b1) / 0.92);
   backdrop-filter: blur(6px);
-  border-bottom: 2px solid #35335a;
+  border-bottom: 2px solid oklch(var(--n));
   box-shadow: 0 4px 0 #000;
 }
 
@@ -120,22 +120,22 @@ body {
   font-size: 0.875rem;
   font-weight: 700;
   white-space: nowrap;
-  color: #8d89a8;
+  color: oklch(var(--bc) / 0.6);
   border: 2px solid transparent;
   transition: color .15s ease, background .15s ease;
 }
-.nav-link:hover { color: #e8e8f0; background: #1c1c3a; }
+.nav-link:hover { color: oklch(var(--bc)); background: oklch(var(--b2)); }
 .nav-link.is-active {
   color: #fff;
   background: var(--grad-accent);
-  border-color: #35335a;
+  border-color: oklch(var(--n));
   box-shadow: 2px 2px 0 #000;
 }
 
 .nav-sep {
   margin-left: 0.75rem;
   padding-left: 0.75rem;
-  border-left: 2px solid #35335a;
+  border-left: 2px solid oklch(var(--n));
   white-space: nowrap;
   font-size: 0.65rem;
   font-weight: 700;
@@ -150,7 +150,7 @@ body {
 .btn-gradient {
   color: #fff !important;
   background: var(--grad-accent);
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   box-shadow: 2px 2px 0 #000;
   transition: transform .15s ease, box-shadow .15s ease;
 }
@@ -167,9 +167,9 @@ body {
   padding: 0.25rem 0.6rem;
   font-size: 0.8rem;
   font-weight: 700;
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   border-radius: 999px;
-  background: #0e0e22;
+  background: oklch(var(--b2));
   transition: border-color .15s ease;
 }
 .user-chip:hover, .user-chip.is-active { border-color: oklch(var(--p)); }
@@ -185,7 +185,7 @@ body {
   border-radius: 0.5rem;
   color: #fff;
   background: var(--grad-accent);
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   box-shadow: 3px 3px 0 #000;
 }
 
@@ -194,9 +194,9 @@ body {
   align-items: baseline;
   gap: 0.4rem;
   padding: 0.4rem 0.9rem;
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   border-radius: 0.5rem;
-  background: #14142b;
+  background: oklch(var(--b1));
   box-shadow: 3px 3px 0 #000;
 }
 .quota-chip.is-full { border-color: #e8a53d; }
@@ -207,9 +207,9 @@ body {
   justify-content: center;
   gap: 1rem;
   padding: 1.5rem;
-  border: 2px dashed #35335a;
+  border: 2px dashed oklch(var(--n));
   border-radius: 0.5rem;
-  background: rgba(20, 20, 43, 0.6);
+  background: oklch(var(--b1) / 0.6);
   cursor: pointer;
   text-align: left;
   transition: border-color .15s ease, background .15s ease;
@@ -226,8 +226,8 @@ body {
   gap: 0.75rem;
   padding: 3rem 1rem;
   text-align: center;
-  color: #8d89a8;
-  border: 2px dashed #35335a;
+  color: oklch(var(--bc) / 0.6);
+  border: 2px dashed oklch(var(--n));
   border-radius: 0.5rem;
 }
 
@@ -241,8 +241,8 @@ body {
   overflow: hidden;
   border-radius: 0.375rem;
   background:
-    repeating-conic-gradient(#12122a 0% 25%, #0e0e22 0% 50%) 50% / 16px 16px;
-  border: 2px solid #0a0a14;
+    repeating-conic-gradient(oklch(var(--b1)) 0% 25%, oklch(var(--b2)) 0% 50%) 50% / 16px 16px;
+  border: 2px solid oklch(var(--b3));
 }
 
 .link-box {
@@ -253,13 +253,13 @@ body {
   padding: 0.3rem 0.5rem;
   font-family: ui-monospace, monospace;
   font-size: 0.7rem;
-  color: #8d89a8;
-  background: #0e0e22;
-  border: 1px solid #35335a;
+  color: oklch(var(--bc) / 0.6);
+  background: oklch(var(--b2));
+  border: 1px solid oklch(var(--n));
   border-radius: 0.375rem;
   text-align: left;
 }
-.link-box:hover { color: #e8e8f0; border-color: oklch(var(--p)); }
+.link-box:hover { color: oklch(var(--bc)); border-color: oklch(var(--p)); }
 
 /* ---------- login / register screen ---------- */
 
@@ -290,9 +290,9 @@ body {
   margin-bottom: -28px;
   position: relative;
   z-index: 1;
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   border-radius: 0.5rem;
-  background: #14142b;
+  background: oklch(var(--b1));
   box-shadow: 4px 4px 0 #000;
   display: flex;
   align-items: center;
@@ -316,8 +316,8 @@ body {
   grid-template-columns: 1fr 1fr;
   gap: 4px;
   padding: 4px;
-  background: #0a0a14;
-  border: 2px solid #35335a;
+  background: oklch(var(--b3));
+  border: 2px solid oklch(var(--n));
   border-radius: 0.5rem;
 }
 .auth-tab {
@@ -329,10 +329,10 @@ body {
   font-size: 0.875rem;
   font-weight: 700;
   border-radius: 0.375rem;
-  color: #8d89a8;
+  color: oklch(var(--bc) / 0.6);
   transition: color .15s ease, background .15s ease;
 }
-.auth-tab:hover { color: #e8e8f0; }
+.auth-tab:hover { color: oklch(var(--bc)); }
 .auth-tab.is-active {
   color: #fff;
   background: var(--grad-accent);
@@ -340,8 +340,8 @@ body {
 }
 
 .auth-input {
-  background: #0e0e22;
-  border: 2px solid #35335a !important;
+  background: oklch(var(--b2));
+  border: 2px solid oklch(var(--n)) !important;
 }
 .auth-input:focus-within {
   border-color: oklch(var(--p)) !important;
@@ -350,19 +350,19 @@ body {
 .auth-input input { outline: none; }
 
 .auth-eye {
-  color: #8d89a8;
+  color: oklch(var(--bc) / 0.6);
   display: flex;
   padding: 2px;
   border-radius: 4px;
 }
-.auth-eye:hover { color: #e8e8f0; }
+.auth-eye:hover { color: oklch(var(--bc)); }
 
 /* Background comes from .btn-primary (always paired with this class); this
    class only adjusts size. */
 .auth-submit {
   height: 3rem;
   font-size: 1rem;
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
 }
 .auth-submit:disabled { opacity: .7; color: #fff; }
 
@@ -380,9 +380,9 @@ body {
   padding: 0.6rem 1rem;
   font-size: 0.875rem;
   font-weight: 600;
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   border-radius: 0.5rem;
-  background: #14142b;
+  background: oklch(var(--b1));
   box-shadow: 4px 4px 0 #000;
   transition: opacity .2s ease, transform .2s ease;
 }
@@ -397,7 +397,7 @@ body {
   height: 8px;
   border-radius: 999px;
   background: oklch(var(--s));
-  box-shadow: 0 0 0 2px #14142b;
+  box-shadow: 0 0 0 2px oklch(var(--b1));
 }
 
 /* .btn-gradient (defined above) while busy, e.g. the settings page's
@@ -407,5 +407,5 @@ body {
   color: #fff !important;
   opacity: .75;
   background: var(--grad-accent);
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
 }

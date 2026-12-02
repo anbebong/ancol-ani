@@ -7,20 +7,16 @@
 // globs; the shared ui/ components are always scanned too.
 const path = require('path');
 
-// Base dark pixel-art palette shared by every color preset below - only
-// primary/accent (and their content colors) vary per preset. Keep this list
-// of ids/primary colors in sync with theme/themePresets.js (the runtime
-// switcher UI reads its own copy there, since that file is ESM loaded by
-// the browser and this one is CJS loaded by Tailwind at build time).
-const pixelBase = {
+// Functional colors (success/warning/error) and sizing are the only things
+// every preset below shares - everything else (primary/secondary, and the
+// background/neutral/text shades) is tinted to that preset's own hue, so
+// picking a color actually recolors the page instead of just its buttons.
+// Keep this list of ids/primary colors in sync with theme/themePresets.js
+// (the runtime switcher UI reads its own copy there, since that file is
+// ESM loaded by the browser and this one is CJS loaded by Tailwind at
+// build time).
+const pixelCommon = {
     'color-scheme': 'dark',
-    secondary: '#ff6bd6',
-    'secondary-content': '#1a0a14',
-    neutral: '#35335a',
-    'base-100': '#14142b',
-    'base-200': '#0e0e22',
-    'base-300': '#0a0a14',
-    'base-content': '#e8e8f0',
     success: '#2fbf71',
     warning: '#e8a53d',
     error: '#ef4458',
@@ -30,22 +26,49 @@ const pixelBase = {
     '--tab-radius': '0.5rem',
 };
 
-function pixelVariant(accentColor) {
+function pixelVariant({ primary, secondary, secondaryContent, base100, base200, base300, neutral, baseContent }) {
     return {
-        ...pixelBase,
-        primary: accentColor,
+        ...pixelCommon,
+        primary,
         'primary-content': '#ffffff',
-        accent: accentColor,
+        accent: primary,
         'accent-content': '#ffffff',
-        info: accentColor,
+        info: primary,
+        secondary,
+        'secondary-content': secondaryContent,
+        neutral,
+        'base-100': base100,
+        'base-200': base200,
+        'base-300': base300,
+        'base-content': baseContent,
     };
 }
 
 const pixelThemes = {
-    pixel: pixelVariant('#5c3eeb'), // mặc định: tím
-    'pixel-blue': pixelVariant('#2563eb'),
-    'pixel-green': pixelVariant('#16a34a'),
-    'pixel-orange': pixelVariant('#ea580c'),
+    // mặc định: tím - nền tím đậm, điểm nhấn hồng
+    pixel: pixelVariant({
+        primary: '#5c3eeb', secondary: '#ff6bd6', secondaryContent: '#1a0a14',
+        base100: '#14142b', base200: '#0e0e22', base300: '#0a0a14',
+        neutral: '#35335a', baseContent: '#e8e8f0',
+    }),
+    // xanh dương - nền xanh navy đậm, điểm nhấn cyan
+    'pixel-blue': pixelVariant({
+        primary: '#2563eb', secondary: '#22d3ee', secondaryContent: '#042a30',
+        base100: '#0e1a2e', base200: '#0a1422', base300: '#070f1a',
+        neutral: '#27395a', baseContent: '#e4edf7',
+    }),
+    // xanh lá - nền xanh rừng đậm, điểm nhấn vàng chanh
+    'pixel-green': pixelVariant({
+        primary: '#16a34a', secondary: '#a3e635', secondaryContent: '#1a2b06',
+        base100: '#10241a', base200: '#0b1c14', base300: '#08140e',
+        neutral: '#2a4234', baseContent: '#e6f3ea',
+    }),
+    // cam - nền nâu cam đậm, điểm nhấn vàng hổ phách
+    'pixel-orange': pixelVariant({
+        primary: '#ea580c', secondary: '#f59e0b', secondaryContent: '#2b1600',
+        base100: '#271208', base200: '#1d0d06', base300: '#140904',
+        neutral: '#4a3220', baseContent: '#f5e9dd',
+    }),
 };
 
 module.exports = function sharedTailwindConfig(daisyui, projectContent) {

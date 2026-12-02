@@ -52,9 +52,9 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick));
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 999px;
-  border: 2px solid #35335a;
+  border: 2px solid oklch(var(--n));
   transition: transform .1s ease, border-color .15s ease;
 }
 .theme-swatch:hover { transform: scale(1.1); }
-.theme-swatch.is-active { border-color: #e8e8f0; box-shadow: 0 0 0 2px #14142b, 0 0 0 4px #e8e8f0; }
+.theme-swatch.is-active { border-color: oklch(var(--bc)); box-shadow: 0 0 0 2px oklch(var(--b1)), 0 0 0 4px oklch(var(--bc)); }
 </style>

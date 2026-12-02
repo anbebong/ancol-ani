@@ -164,8 +164,8 @@ async function remove(u) {
   padding: 0.5rem 0.75rem;
   font-size: 1.1rem;
   letter-spacing: 0.08em;
-  background: #0e0e22;
-  border: 2px solid #35335a;
+  background: oklch(var(--b2));
+  border: 2px solid oklch(var(--n));
   border-radius: 0.375rem;
   user-select: all;
 }

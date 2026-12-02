@@ -33,9 +33,9 @@ const emit = defineEmits(['toggle']);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.4;
-  color: #c9c5e0;
-  background: #0e0e22;
-  border: 2px solid #35335a;
+  color: oklch(var(--bc) / 0.75);
+  background: oklch(var(--b2));
+  border: 2px solid oklch(var(--n));
   border-radius: 999px;
   transition: border-color .15s ease, color .15s ease, transform .1s ease;
 }

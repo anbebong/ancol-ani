@@ -225,7 +225,7 @@ const policyContact = 'angokodau@gmail.com';
 }
 .release-row:hover { background: oklch(var(--p) / 0.08); }
 .release-row:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: -2px; }
-.release-chevron { color: #8d89a8; transition: transform .2s ease; }
+.release-chevron { color: oklch(var(--bc) / 0.6); transition: transform .2s ease; }
 .release-chevron.is-open { transform: rotate(180deg); }
 .changelog-list {
   display: flex;
@@ -240,8 +240,8 @@ const policyContact = 'angokodau@gmail.com';
 .changelog-list code {
   padding: 0.05rem 0.35rem;
   font-size: 0.8rem;
-  background: #0e0e22;
-  border: 1px solid #35335a;
+  background: oklch(var(--b2));
+  border: 1px solid oklch(var(--n));
   border-radius: 0.25rem;
 }
 </style>
