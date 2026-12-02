@@ -52,8 +52,7 @@ async function logout() {
         </RouterLink>
 
         <nav class="hidden md:flex items-center gap-1 flex-1">
-          <template v-for="(l, i) in links" :key="l.to">
-            <span v-if="l.admin && !links[i - 1]?.admin" class="nav-sep">Quản trị</span>
+          <template v-for="l in links" :key="l.to">
             <RouterLink :to="l.to" class="nav-link" active-class="is-active">
               <Icon :name="l.icon"/> {{ l.label }}
             </RouterLink>

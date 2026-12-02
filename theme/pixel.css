@@ -132,18 +132,6 @@ body {
   box-shadow: 2px 2px 0 #000;
 }
 
-.nav-sep {
-  margin-left: 0.75rem;
-  padding-left: 0.75rem;
-  border-left: 2px solid oklch(var(--n));
-  white-space: nowrap;
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #e8a53d;
-}
-
 /* Gradient-filled icon button for the header bar (reload, language toggle):
    same palette as .page-icon/.nav-link.is-active, so these read as themed
    actions instead of plain ghost buttons. */
