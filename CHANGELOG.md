@@ -6,6 +6,13 @@ Phiên bản đang chạy hiện ở chân trang settings và ở trang **Về A
 Mỗi phiên bản là một mục `## <version> — <ngày>`, chia thành `### Mới`, `### Thay đổi`, `### Sửa lỗi`.
 Trang **Về Ancol-Ani** của app đọc trực tiếp file này, nên giữ đúng định dạng đó.
 
+## 1.2.0 — 2026-12-02
+
+### Mới
+- GIF khi hover: thêm 1 GIF riêng, đưa chuột vào widget đổi sang GIF đó ngay, rời chuột ra đổi lại GIF chính. Nếu chưa upload GIF hover thì widget vẫn hiện GIF chính như cũ.
+- Khi liên kết GIF từ Thư viện/Khám phá, chọn áp dụng cho GIF chính hay GIF hover.
+- Tự chọn màu giao diện: 4 bộ màu (Tím, Xanh dương, Xanh lá, Cam), áp dụng cả trang settings và trang web của server, nhớ lựa chọn cho lần sau.
+
 ## 1.1.11 — 2026-11-25
 
 ### Mới
