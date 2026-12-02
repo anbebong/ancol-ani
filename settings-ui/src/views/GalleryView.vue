@@ -64,11 +64,12 @@ async function toggleStar(e) {
     }
 }
 
-async function use(e) {
-    if (!(await confirmDialog(t('confirmPull'), { confirmText: t('useThis'), cancelText: t('modalCancel') }))) return;
+async function use(e, target = 'normal') {
+    const isHover = target === 'hover';
+    if (!(await confirmDialog(t(isHover ? 'confirmPullHover' : 'confirmPull'), { confirmText: t(isHover ? 'useThisHover' : 'useThis'), cancelText: t('modalCancel') }))) return;
     try {
-        await pullToWidget('/public/' + e.slug);
-        toast(t('toastPulled'), 'success');
+        await pullToWidget('/public/' + e.slug, target);
+        toast(t(isHover ? 'toastPulledHover' : 'toastPulled'), 'success');
     } catch (err) {
         if (err.message !== '401') toastError(err);
     }
@@ -115,7 +116,10 @@ async function use(e) {
             <p class="text-xs text-base-content/60 truncate">{{ t('by') }} {{ e.username }}</p>
             <p class="text-[10px] text-base-content/40">{{ fmtDate(e.updatedAt) }}</p>
           </div>
-          <button class="btn btn-primary btn-xs gap-1" @click="use(e)"><Icon name="download" :size="12"/> {{ t('useThis') }}</button>
+          <div class="flex gap-1">
+            <button class="btn btn-primary btn-xs flex-1 gap-1" @click="use(e, 'normal')"><Icon name="download" :size="12"/> {{ t('useThis') }}</button>
+            <button class="btn btn-xs btn-ghost border-2 border-neutral flex-1 gap-1" @click="use(e, 'hover')"><Icon name="mouse-pointer-2" :size="12"/> {{ t('useThisHover') }}</button>
+          </div>
         </div>
       </div>
     </div>

@@ -126,12 +126,13 @@ export function cachedGif(cacheKey, path) {
 }
 export function forgetGif(cacheKey) { imageCache.delete(cacheKey); }
 
-// Copies a server GIF into the widget via the app's local upload endpoint.
-export async function pullToWidget(path) {
+// Copies a server GIF into the widget via the app's local upload endpoint -
+// either the normal GIF slot or the hover-state one.
+export async function pullToWidget(path, target = 'normal') {
     const res = await serverApi(path);
     const form = new FormData();
     form.append('gif', await res.blob(), 'synced.gif');
-    const up = await fetch('/gif', { method: 'POST', body: form });
+    const up = await fetch(target === 'hover' ? '/gif/hover' : '/gif', { method: 'POST', body: form });
     if (!up.ok) throw new Error(await up.text());
 }
 

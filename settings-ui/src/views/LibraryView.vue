@@ -56,11 +56,12 @@ async function run(fn, okMsg) {
     }
 }
 
-async function use(g) {
-    if (!(await confirmDialog(t('confirmPull'), { confirmText: t('useThis'), cancelText: t('modalCancel') }))) return;
+async function use(g, target = 'normal') {
+    const isHover = target === 'hover';
+    if (!(await confirmDialog(t(isHover ? 'confirmPullHover' : 'confirmPull'), { confirmText: t(isHover ? 'useThisHover' : 'useThis'), cancelText: t('modalCancel') }))) return;
     try {
-        await pullToWidget(`/me/gifs/${g.id}/image`);
-        toast(t('toastPulled'), 'success');
+        await pullToWidget(`/me/gifs/${g.id}/image`, target);
+        toast(t(isHover ? 'toastPulledHover' : 'toastPulled'), 'success');
     } catch (err) {
         report(err);
     }
@@ -157,7 +158,10 @@ function onDrop(e) {
             <StarButton v-if="g.isPublic" readonly class="star-overlay" :count="g.stars || 0" :title="t('starsReceived')"/>
           </div>
 
-          <button class="btn btn-primary btn-sm gap-1" @click="use(g)"><Icon name="download"/> {{ t('useThis') }}</button>
+          <div class="flex gap-2">
+            <button class="btn btn-primary btn-sm flex-1 gap-1" @click="use(g, 'normal')"><Icon name="download"/> {{ t('useThis') }}</button>
+            <button class="btn btn-sm btn-ghost border-2 border-neutral flex-1 gap-1" @click="use(g, 'hover')"><Icon name="mouse-pointer-2"/> {{ t('useThisHover') }}</button>
+          </div>
 
           <template v-if="g.isPublic">
             <div class="min-w-0">
