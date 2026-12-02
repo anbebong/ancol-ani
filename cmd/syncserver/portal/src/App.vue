@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { session, loadMe, signOut } from './session.js';
 import Icon from '@theme/components/Icon.vue';
 import AppLogo from '@theme/components/AppLogo.vue';
+import ThemeSwitcher from '@theme/components/ThemeSwitcher.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -64,6 +65,7 @@ async function logout() {
           <button type="button" class="btn btn-sm btn-square btn-gradient" title="Tải lại" @click="reloadPage">
             <Icon name="refresh-cw"/>
           </button>
+          <ThemeSwitcher title="Đổi màu giao diện"/>
           <RouterLink v-if="session.me" to="/account" class="user-chip" active-class="is-active" title="Tài khoản · đổi mật khẩu">
             <Icon :name="session.me.isAdmin ? 'crown' : 'user'" :size="14"/>
             <span class="max-w-[8rem] truncate">{{ session.me.username }}</span>

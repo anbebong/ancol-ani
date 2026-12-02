@@ -2,6 +2,7 @@
 import { computed, ref, watch, onMounted } from 'vue';
 import Icon from '@theme/components/Icon.vue';
 import AppLogo from '@theme/components/AppLogo.vue';
+import ThemeSwitcher from '@theme/components/ThemeSwitcher.vue';
 import { t, lang, toggleLang } from './i18n.js';
 import { account, loadMe } from './account.js';
 import { appInfo, hasUnseenUpdate, loadVersion } from './appInfo.js';
@@ -74,6 +75,7 @@ async function reloadPage() {
           <button type="button" class="btn btn-sm gap-1 btn-gradient" :title="t('langToggleTitle')" @click="toggleLang">
             <Icon name="languages"/> {{ lang === 'vi' ? 'EN' : 'VI' }}
           </button>
+          <ThemeSwitcher :title="t('themeSwitcherTitle')"/>
           <RouterLink v-if="account.token" to="/account" class="user-chip" active-class="is-active">
             <Icon name="user" :size="14"/>
             <span class="max-w-[8rem] truncate">{{ account.username || '?' }}</span>

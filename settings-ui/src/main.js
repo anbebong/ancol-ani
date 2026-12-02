@@ -6,8 +6,10 @@ import { createAppRouter } from './router.js';
 import { lang, t } from './i18n.js';
 import { consumeCallbackToken, setExpiredHandler } from './account.js';
 import { toast } from './toast.js';
+import { getSavedTheme, applyTheme } from '@theme/themePresets.js';
 
 document.documentElement.lang = lang.value;
+applyTheme(getSavedTheme());
 
 // The server portal sends the browser back here as /?token=... after the
 // person signs in (account linking). Consume it and rewrite the URL

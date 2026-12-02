@@ -5,6 +5,9 @@ import App from './App.vue';
 import { router } from './router.js';
 import { getToken, setUnauthorizedHandler } from './api.js';
 import { signOutLocal, sendTokenToClient } from './session.js';
+import { getSavedTheme, applyTheme } from '@theme/themePresets.js';
+
+applyTheme(getSavedTheme());
 
 function mount() {
     setUnauthorizedHandler(() => {
