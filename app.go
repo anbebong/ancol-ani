@@ -318,6 +318,12 @@ func customGifPath() string {
 	return filepath.Join(appDataDir(), "custom.gif")
 }
 
+// hoverGifPath returns where the hover-state GIF is stored, parallel to
+// customGifPath() — empty/missing means no hover GIF has been uploaded.
+func hoverGifPath() string {
+	return filepath.Join(appDataDir(), "hover.gif")
+}
+
 // settingsPath holds everything except the GIF itself (which stays binary,
 // outside JSON) - the widget's text bubble and its screen corner. Used to
 // live as two separate small files (custom-text.txt, position.txt); merged
@@ -827,6 +833,51 @@ func startLocalServer(ctx context.Context, ln net.Listener) {
 		w.Write(defaultGif)
 	})
 
+	mux.HandleFunc("/gif/hover", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			r.Body = http.MaxBytesReader(w, r.Body, maxGifBytes)
+			if err := r.ParseMultipartForm(maxGifBytes); err != nil {
+				http.Error(w, "File GIF qua nang (toi da 5MB), chon file nho hon", http.StatusRequestEntityTooLarge)
+				return
+			}
+			file, _, err := r.FormFile("gif")
+			if err != nil {
+				http.Error(w, "missing file", http.StatusBadRequest)
+				return
+			}
+			defer file.Close()
+
+			raw, err := io.ReadAll(file)
+			if err != nil {
+				http.Error(w, "File GIF qua nang (toi da 5MB), chon file nho hon", http.StatusRequestEntityTooLarge)
+				return
+			}
+
+			clean, err := sanitizeGif(raw)
+			if err != nil {
+				http.Error(w, "File GIF loi, khong doc duoc: "+err.Error(), http.StatusBadRequest)
+				return
+			}
+
+			if err := os.WriteFile(hoverGifPath(), clean, 0o644); err != nil {
+				http.Error(w, "cannot save", http.StatusInternalServerError)
+				return
+			}
+
+			runtime.EventsEmit(ctx, "hover-gif-changed", "")
+			return
+		}
+
+		w.Header().Set("Content-Type", "image/gif")
+		w.Header().Set("Access-Control-Allow-Origin", "*")
+		data, err := os.ReadFile(hoverGifPath())
+		if err != nil {
+			http.Error(w, "khong co gif hover", http.StatusNotFound)
+			return
+		}
+		w.Write(data)
+	})
+
 	// --- text adapter (see wasmsource.go): an optional .wasm file that
 	// supplies the widget's text itself (API polling, whatever), imported
 	// here instead of needing a rebuilt client per customer/source. ---
@@ -982,6 +1033,11 @@ func startLocalServer(ctx context.Context, ln net.Listener) {
 	mux.HandleFunc("/gif/reset", func(w http.ResponseWriter, r *http.Request) {
 		os.Remove(customGifPath())
 		runtime.EventsEmit(ctx, "gif-changed", "")
+	})
+
+	mux.HandleFunc("/gif/hover/reset", func(w http.ResponseWriter, r *http.Request) {
+		os.Remove(hoverGifPath())
+		runtime.EventsEmit(ctx, "hover-gif-changed", "")
 	})
 
 	mux.HandleFunc("/position", func(w http.ResponseWriter, r *http.Request) {
