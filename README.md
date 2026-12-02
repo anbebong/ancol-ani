@@ -1,6 +1,6 @@
 # Ancol-Ani
 
-Widget GIF/chữ ở góc màn hình cho Windows (Go + Wails), kèm trang settings local và một sync server có web portal để đồng bộ/chia sẻ GIF qua tài khoản.
+App client tạo một hoạt ảnh nhỏ sinh động trên góc màn hình (Go + Wails), hỗ trợ linh hoạt kết nối.
 
 ## Tính năng chính
 
@@ -11,7 +11,7 @@ Widget GIF/chữ ở góc màn hình cho Windows (Go + Wails), kèm trang settin
 - Liên kết tài khoản (tùy chọn) để đồng bộ/chia sẻ GIF giữa các thiết bị qua sync server riêng, có trang quản trị user cho admin.
 - Nguồn chữ hiển thị tự động qua module `.wasm` tự viết (gọi API, v.v.), bên cạnh nhập tay.
 - Chỉ chạy một widget cùng lúc; cửa sổ settings mở trong WebView2 riêng, không phải trình duyệt.
-- Dữ liệu cá nhân (chữ, vị trí, port server) lưu mã hóa (AES-GCM) trên máy, server local chỉ nghe `127.0.0.1`.
+- Không đăng nhập thì mọi thứ chỉ nằm trên máy mình, không ai bên ngoài truy cập được.
 
 Chi tiết kiến trúc, build, API, luồng liên kết tài khoản: xem [CLAUDE.md](CLAUDE.md) và [docs/DEV-NOTES.md](docs/DEV-NOTES.md).
 
@@ -49,4 +49,4 @@ Build bản production: `wails build`. Exe nằm ở `build/bin/ancol-ani.exe`, 
 
 ## Phiên bản & changelog
 
-Xem [CHANGELOG.md](CHANGELOG.md), hoặc trong app: phải chuột vào widget → Cài đặt → trang **Về Ancol-Ani**.
+Xem [CHANGELOG.md](CHANGELOG.md).
