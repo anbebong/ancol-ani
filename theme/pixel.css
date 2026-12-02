@@ -90,6 +90,12 @@ body {
   flex: 1;
   min-height: 0; /* let a flex child actually shrink and scroll instead of overflowing the shell */
   overflow-y: auto;
+  /* Always reserve the scrollbar's track width, even when content is short
+     enough not to need it. Without this, content whose height changes
+     (e.g. switching a tab that shows fewer buttons) can cross the
+     scroll/no-scroll threshold and visibly shift sideways as the
+     scrollbar appears/disappears. */
+  scrollbar-gutter: stable;
   display: flex;
   flex-direction: column;
 }
