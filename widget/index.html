@@ -278,13 +278,42 @@
     const canvas = document.getElementById('stage');
     let stopCurrent = null;
 
-    function reload() {
+    function switchTo(url) {
         if (stopCurrent) stopCurrent();
-        stopCurrent = playGif(canvas, base + '/gif?t=' + Date.now());
+        stopCurrent = playGif(canvas, url);
+    }
+
+    function reload() {
+        switchTo(base + '/gif?t=' + Date.now());
     }
 
     window.runtime.EventsOn('gif-changed', reload);
     reload();
+
+    // Hover state: a second, optional GIF (uploaded separately in Settings)
+    // shown only while the mouse is over the widget. hoverAvailable is
+    // refreshed once on load and whenever the hover GIF is
+    // uploaded/reset (hover-gif-changed), rather than on every
+    // mouseenter, so hovering with none set never re-fetches or flickers.
+    let hoverAvailable = false;
+    async function refreshHoverAvailable() {
+        try {
+            const r = await fetch(base + '/gif/hover', { method: 'HEAD', cache: 'no-store' });
+            hoverAvailable = r.ok;
+        } catch {
+            hoverAvailable = false;
+        }
+    }
+    window.runtime.EventsOn('hover-gif-changed', refreshHoverAvailable);
+    refreshHoverAvailable();
+
+    const stageWrap = document.getElementById('stage-wrap');
+    stageWrap.addEventListener('mouseenter', () => {
+        if (hoverAvailable) switchTo(base + '/gif/hover?t=' + Date.now());
+    });
+    stageWrap.addEventListener('mouseleave', () => {
+        switchTo(base + '/gif?t=' + Date.now());
+    });
 
     // Right-clicking the widget shows "Cài đặt" / "Hủy" as an HTML overlay
     // drawn over the GIF itself, instead of a native OS menu - the widget
