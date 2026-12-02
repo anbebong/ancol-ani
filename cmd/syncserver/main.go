@@ -53,6 +53,7 @@ func main() {
 
 	makeAdmin := flag.String("make-admin", "", "username to grant admin rights to, then exit")
 	setQuota := flag.String("set-quota", "", "username=N: set that user's GIF quota (0-50), then exit")
+	setPassword := flag.String("set-password", "", "username=newpassword: set that user's password directly, then exit (ops tool - skips the 6-char minimum the public API enforces)")
 	flag.Parse()
 
 	store, err := OpenStore(driver, dsn)
@@ -84,6 +85,31 @@ func main() {
 			log.Fatalf("cannot set quota for %q: %v", username, err)
 		}
 		fmt.Printf("%q quota: %d -> %d\n", username, user.GifQuota, n)
+		return
+	}
+
+	// Same idea as -make-admin/-set-quota: a direct ops escape hatch, so
+	// fixing a login doesn't mean hand-editing the SQLite file. Also
+	// revokes existing sessions, same as the admin "reset password"
+	// button in the portal.
+	if *setPassword != "" {
+		username, pw, ok := strings.Cut(*setPassword, "=")
+		if !ok || pw == "" {
+			log.Fatalf("-set-password expects username=newpassword, got %q", *setPassword)
+		}
+		user, err := store.GetUserByUsername(username)
+		if err != nil {
+			log.Fatalf("cannot find user %q: %v", username, err)
+		}
+		hash, err := hashPassword(pw)
+		if err != nil {
+			log.Fatalf("cannot hash password: %v", err)
+		}
+		if err := store.SetPasswordHash(user.ID, hash); err != nil {
+			log.Fatalf("cannot set password for %q: %v", username, err)
+		}
+		store.RevokeAllSessions(user.ID)
+		fmt.Printf("%q password updated, sessions revoked\n", username)
 		return
 	}
 
