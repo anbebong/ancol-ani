@@ -478,6 +478,10 @@ async function pushCurrent() {
 }
 
 // ---------- hover GIF (optional second slot, shown only on mouseover) ----------
+// previewTab picks which GIF the shared preview slot/buttons below act on -
+// 'normal' and 'hover' show in the exact same spot instead of two separate
+// preview blocks.
+const previewTab = ref('normal');
 const hoverPreviewKey = ref(String(Date.now()));
 // Whether there is something to preview right now: a locally picked file
 // not yet applied, or an already-uploaded hover GIF on the server. Kept
@@ -584,6 +588,15 @@ async function resetHover() {
           <div class="flex-1 flex flex-col sm:flex-row gap-5 min-w-0">
             <div class="flex flex-col items-center shrink-0">
               <h2 class="font-bold flex items-center gap-2 self-start section-title"><Icon name="image"/> {{ t('gifLabel') }}</h2>
+
+              <!-- Tab switches which GIF the preview slot and buttons below
+                   act on - normal and hover show in the exact same spot
+                   instead of two separate preview blocks. -->
+              <div role="tablist" class="tabs tabs-boxed tabs-xs mt-1">
+                <a role="tab" class="tab" :class="{ 'tab-active': previewTab === 'normal' }" @click="previewTab = 'normal'">{{ t('gifTabNormal') }}</a>
+                <a role="tab" class="tab" :class="{ 'tab-active': previewTab === 'hover' }" @click="previewTab = 'hover'">{{ t('gifTabHover') }}</a>
+              </div>
+
               <div class="flex flex-col items-center mt-1">
                 <div class="widget-replica">
                   <div class="text-bubble-slot">
@@ -591,12 +604,16 @@ async function resetHover() {
                       {{ previewShown }}
                     </div>
                   </div>
-                  <GifCanvas :load="loadPreview" :cache-key="previewKey" size="w-28 h-28"/>
+                  <GifCanvas v-if="previewTab === 'normal'" :load="loadPreview" :cache-key="previewKey" size="w-28 h-28"/>
+                  <GifCanvas v-else-if="hoverExists" :load="loadHoverPreview" :cache-key="hoverPreviewKey" size="w-28 h-28"/>
+                  <div v-else class="w-28 h-28 gif-frame flex items-center justify-center">
+                    <span class="text-[10px] text-base-content/50 text-center px-1">{{ t('hoverGifEmpty') }}</span>
+                  </div>
                 </div>
-                <span v-if="previewLines.length > 1" class="text-[10px] text-base-content/50 mt-1">
+                <span v-if="previewTab === 'normal' && previewLines.length > 1" class="text-[10px] text-base-content/50 mt-1">
                   {{ t('textLineCounter', { i: previewIdx + 1, n: previewLines.length }) }}
                 </span>
-                <span class="field-label mt-1">{{ t('gifCurrent') }}</span>
+                <span class="field-label mt-1">{{ previewTab === 'normal' ? t('gifCurrent') : t('hoverGifTitle') }}</span>
               </div>
             </div>
 
@@ -604,7 +621,7 @@ async function resetHover() {
                  window resize), every button below drops its label text and
                  falls back to icon-only + native title tooltip instead of
                  overflowing/wrapping - see btn-label spans below. -->
-            <div class="flex flex-col gap-2 flex-1 min-w-0 btn-container mt-9">
+            <div v-if="previewTab === 'normal'" class="flex flex-col gap-2 flex-1 min-w-0 btn-container mt-9">
               <div class="dropzone dropzone-compact" :class="{ 'is-over': dragOver }"
                 @click="fileInput?.click()" @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
                 <input ref="fileInput" type="file" accept=".gif,image/gif" class="hidden" @change="pick($event.target.files[0])"/>
@@ -628,6 +645,32 @@ async function resetHover() {
                 </button>
                 <button v-if="account.token" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :title="t('pushCurrentGifBtn')" @click="pushCurrent">
                   <Icon name="upload"/> <span class="btn-label">{{ t('pushCurrentGifBtn') }}</span>
+                </button>
+              </div>
+            </div>
+
+            <div v-else class="flex flex-col gap-2 flex-1 min-w-0 btn-container mt-9">
+              <p class="text-xs text-base-content/60">{{ t('hoverGifHint') }}</p>
+              <div class="dropzone dropzone-compact" :class="{ 'is-over': dragOverHover }"
+                @click="hoverFileInput?.click()" @dragover.prevent="dragOverHover = true" @dragleave="dragOverHover = false" @drop.prevent="onDropHover">
+                <input ref="hoverFileInput" type="file" accept=".gif,image/gif" class="hidden" @change="pickHover($event.target.files[0])"/>
+                <Icon name="upload" :size="18" class="text-primary"/>
+                <div class="min-w-0">
+                  <p class="font-bold text-sm truncate">{{ chosenHover ? chosenHover.name : t('dropzoneDefault') }}</p>
+                  <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
+                </div>
+              </div>
+
+              <div class="flex gap-2 flex-wrap">
+                <button type="button" class="btn btn-primary btn-sm" :disabled="busyHover || !chosenHover" :title="t('uploadSubmit')" @click="applyHover">
+                  <span v-if="busyHover" class="loading loading-spinner loading-sm"></span>
+                  <Icon v-else name="check"/> <span class="btn-label">{{ t('uploadSubmit') }}</span>
+                </button>
+                <button v-if="chosenHover" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :disabled="busyHover" :title="t('cancelPickBtn')" @click="cancelPickHover">
+                  <Icon name="x"/> <span class="btn-label">{{ t('cancelPickBtn') }}</span>
+                </button>
+                <button v-else-if="hoverExists" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :title="t('resetSubmit')" @click="resetHover">
+                  <Icon name="rotate-ccw"/> <span class="btn-label">{{ t('resetSubmit') }}</span>
                 </button>
               </div>
             </div>
@@ -663,46 +706,6 @@ async function resetHover() {
               </span>
               <input type="checkbox" class="toggle toggle-primary toggle-sm shrink-0" :checked="autoStart" @change="setAutoStart($event.target.checked)" :aria-label="t('autoStartLabel')"/>
             </label>
-          </div>
-        </div>
-
-        <!-- Hover GIF: same upload/preview/reset shape as the GIF row
-             above, for the optional second slot shown only on mouseover. -->
-        <div class="flex flex-col sm:flex-row gap-5 mt-4 section-row min-w-0">
-          <div class="flex flex-col items-center shrink-0">
-            <h2 class="font-bold flex items-center gap-2 self-start section-title"><Icon name="mouse-pointer-2"/> {{ t('hoverGifTitle') }}</h2>
-            <div class="flex flex-col items-center mt-1">
-              <GifCanvas v-if="hoverExists" :load="loadHoverPreview" :cache-key="hoverPreviewKey" size="w-28 h-28"/>
-              <div v-else class="w-28 h-28 gif-frame flex items-center justify-center">
-                <span class="text-[10px] text-base-content/50 text-center px-1">{{ t('hoverGifHint') }}</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-2 flex-1 min-w-0 btn-container">
-            <p class="text-xs text-base-content/60">{{ t('hoverGifHint') }}</p>
-            <div class="dropzone dropzone-compact" :class="{ 'is-over': dragOverHover }"
-              @click="hoverFileInput?.click()" @dragover.prevent="dragOverHover = true" @dragleave="dragOverHover = false" @drop.prevent="onDropHover">
-              <input ref="hoverFileInput" type="file" accept=".gif,image/gif" class="hidden" @change="pickHover($event.target.files[0])"/>
-              <Icon name="upload" :size="18" class="text-primary"/>
-              <div class="min-w-0">
-                <p class="font-bold text-sm truncate">{{ chosenHover ? chosenHover.name : t('dropzoneDefault') }}</p>
-                <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
-              </div>
-            </div>
-
-            <div class="flex gap-2 flex-wrap">
-              <button type="button" class="btn btn-primary btn-sm" :disabled="busyHover || !chosenHover" :title="t('uploadSubmit')" @click="applyHover">
-                <span v-if="busyHover" class="loading loading-spinner loading-sm"></span>
-                <Icon v-else name="check"/> <span class="btn-label">{{ t('uploadSubmit') }}</span>
-              </button>
-              <button v-if="chosenHover" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :disabled="busyHover" :title="t('cancelPickBtn')" @click="cancelPickHover">
-                <Icon name="x"/> <span class="btn-label">{{ t('cancelPickBtn') }}</span>
-              </button>
-              <button v-else-if="hoverExists" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :title="t('resetSubmit')" @click="resetHover">
-                <Icon name="rotate-ccw"/> <span class="btn-label">{{ t('resetSubmit') }}</span>
-              </button>
-            </div>
           </div>
         </div>
 
