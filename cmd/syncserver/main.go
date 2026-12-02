@@ -127,7 +127,7 @@ func main() {
 	mux.HandleFunc("/public", s.withCORS(s.requireAuth(s.handlePublicList)))
 	mux.HandleFunc("/public/", s.withCORS(s.requireAuth(s.handlePublicItem)))
 
-	mux.HandleFunc("/admin/users", s.withCORS(s.requireAdmin(s.handleAdminListUsers)))
+	mux.HandleFunc("/admin/users", s.withCORS(s.requireAdmin(s.dispatchAdminUsersRoot)))
 	mux.HandleFunc("/admin/users/", s.withCORS(s.requireAdmin(s.dispatchAdminUsersSub)))
 	mux.HandleFunc("/admin/public/", s.withCORS(s.requireAdmin(s.handleAdminUnpublish)))
 
@@ -160,6 +160,14 @@ func (s *server) dispatchMyGifsRoot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.requireAuth(s.handleListGifs)(w, r)
+}
+
+func (s *server) dispatchAdminUsersRoot(w http.ResponseWriter, r *http.Request, callerID int64) {
+	if r.Method == http.MethodPost {
+		s.handleAdminCreateUser(w, r, callerID)
+		return
+	}
+	s.handleAdminListUsers(w, r, callerID)
 }
 
 func (s *server) withCORS(next http.HandlerFunc) http.HandlerFunc {

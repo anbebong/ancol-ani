@@ -465,6 +465,46 @@ func (s *server) handleAdminListUsers(w http.ResponseWriter, r *http.Request, _ 
 	json.NewEncoder(w).Encode(users)
 }
 
+// handleAdminCreateUser: POST /admin/users. Mirrors handleRegister's
+// username validation, but skips allowRegister (admin creates users even
+// while self-registration is turned off) and never takes a password from
+// the caller - like handleAdminResetPassword, it generates a random one
+// and returns it once so the admin can pass it on.
+func (s *server) handleAdminCreateUser(w http.ResponseWriter, r *http.Request, _ int64) {
+	var body struct {
+		Username string `json:"username"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, maxJSONBody)).Decode(&body); err != nil {
+		http.Error(w, "invalid body", http.StatusBadRequest)
+		return
+	}
+	if !usernamePattern.MatchString(body.Username) {
+		http.Error(w, "username phai 3-32 ky tu, chi gom chu/so/_", http.StatusBadRequest)
+		return
+	}
+
+	temp := randomPassword(10)
+	hash, err := hashPassword(temp)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	userID, err := s.store.CreateUser(body.Username, hash)
+	if err == ErrDuplicate {
+		http.Error(w, "username da ton tai", http.StatusConflict)
+		return
+	}
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Header().Set("Cache-Control", "no-store")
+	json.NewEncoder(w).Encode(map[string]any{"id": userID, "username": body.Username, "tempPassword": temp})
+}
+
 // dispatchAdminUsersSub handles /admin/users/{id} (DELETE) and
 // /admin/users/{id}/quota (PATCH).
 func (s *server) dispatchAdminUsersSub(w http.ResponseWriter, r *http.Request, callerID int64) {

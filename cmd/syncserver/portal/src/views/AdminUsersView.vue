@@ -47,7 +47,35 @@ async function setQuota(u, value) {
     }
 }
 
-// Shown once after a reset; never stored anywhere else.
+// ---------- create a new user ----------
+const newUsername = ref('');
+const creating = ref(false);
+
+async function createUser() {
+    const username = newUsername.value.trim();
+    if (!username) return;
+    error.value = '';
+    notice.value = '';
+    creating.value = true;
+    try {
+        const res = await api('/admin/users', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username }),
+        });
+        const { tempPassword } = await res.json();
+        newUsername.value = '';
+        copied.value = false;
+        reset.value = { username, password: tempPassword };
+        await load();
+    } catch (err) {
+        error.value = errMsg(err);
+    } finally {
+        creating.value = false;
+    }
+}
+
+// Shown once after a reset or a create; never stored anywhere else.
 const reset = ref(null); // { username, password }
 const copied = ref(false);
 
@@ -95,6 +123,14 @@ async function remove(u) {
 <template>
   <div class="flex flex-col gap-6">
     <PageHeader icon="users" title="Quản trị user" :subtitle="`${users.length} tài khoản trên server`"/>
+
+    <form class="flex gap-2" @submit.prevent="createUser">
+      <input v-model="newUsername" type="text" placeholder="Username (3-32 ký tự, chữ/số/_)" :disabled="creating"
+        class="input input-bordered input-sm flex-1 max-w-xs"/>
+      <button type="submit" class="btn btn-primary btn-sm gap-1" :disabled="creating || !newUsername.trim()">
+        <Icon name="user-plus" :size="14"/> Tạo user
+      </button>
+    </form>
 
     <div v-if="error" class="alert alert-error text-sm py-2">{{ error }}</div>
     <div v-else-if="notice" class="alert alert-success text-sm py-2">{{ notice }}</div>
