@@ -5,9 +5,11 @@ Widget GIF/chữ ở góc màn hình cho Windows (Go + Wails), kèm trang settin
 ## Tính năng chính
 
 - Widget hoạt ảnh (GIF) + chữ, luôn nổi trên cùng, không chặn click, tự định vị lại khi đổi màn hình/độ phân giải.
-- Chọn vị trí hiển thị (4 góc màn hình), đổi chữ, đổi GIF — tất cả qua trang settings local mở bằng cách phải chuột vào widget.
+- Chọn vị trí hiển thị (4 góc màn hình), đổi chữ, đổi GIF chính và GIF hiện riêng khi rê chuột vào widget — tất cả qua trang settings local mở bằng cách phải chuột vào widget.
+- Tự chọn màu giao diện cho trang settings (4 bộ màu, áp dụng cả trang web của sync server).
 - Bật/tắt khởi động cùng Windows.
-- Liên kết tài khoản (tùy chọn) để đồng bộ/chia sẻ GIF giữa các thiết bị qua sync server riêng.
+- Liên kết tài khoản (tùy chọn) để đồng bộ/chia sẻ GIF giữa các thiết bị qua sync server riêng, có trang quản trị user cho admin.
+- Nguồn chữ hiển thị tự động qua module `.wasm` tự viết (gọi API, v.v.), bên cạnh nhập tay.
 - Chỉ chạy một widget cùng lúc; cửa sổ settings mở trong WebView2 riêng, không phải trình duyệt.
 - Dữ liệu cá nhân (chữ, vị trí, port server) lưu mã hóa (AES-GCM) trên máy, server local chỉ nghe `127.0.0.1`.
 
@@ -30,7 +32,7 @@ Máy dev đặt `NODE_ENV=production` thì cần cài bằng `npm ci --include=d
 
 ```sh
 # App desktop
-cd web && npm run build
+cd settings-ui && npm run build
 cd ../widget && npm run build
 wails build -s   # -s vì Wails tự cài npm sẽ thiếu vite
 
