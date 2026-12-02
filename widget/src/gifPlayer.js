@@ -12,9 +12,14 @@ export function playGif(canvas, url) {
 
     (async () => {
         const buffer = await (await fetch(url, { cache: 'no-store' })).arrayBuffer();
+        // A caller that already moved on (e.g. the widget switching GIFs on
+        // mouseleave before this fetch/decode finished) must not touch the
+        // canvas at all - otherwise a slow-loading GIF can resize/clear the
+        // canvas out from under whichever player is now current.
+        if (stopped) return;
         const gif = parseGIF(buffer);
         const frames = decompressFrames(gif, true);
-        if (!frames.length) return;
+        if (!frames.length || stopped) return;
 
         canvas.width = gif.lsd.width;
         canvas.height = gif.lsd.height;

@@ -283,7 +283,15 @@
         stopCurrent = playGif(canvas, url);
     }
 
+    // showingHover tracks whether the hover GIF is actually on screen right
+    // now (not just available) - mouseleave must only switch back to the
+    // normal GIF when it's the thing actually being shown, otherwise every
+    // mouseleave with no hover GIF set would still restart the normal GIF's
+    // animation from frame 0, which is a visible glitch on every hover.
+    let showingHover = false;
+
     function reload() {
+        showingHover = false;
         switchTo(base + '/gif?t=' + Date.now());
     }
 
@@ -309,10 +317,16 @@
 
     const stageWrap = document.getElementById('stage-wrap');
     stageWrap.addEventListener('mouseenter', () => {
-        if (hoverAvailable) switchTo(base + '/gif/hover?t=' + Date.now());
+        if (hoverAvailable) {
+            showingHover = true;
+            switchTo(base + '/gif/hover?t=' + Date.now());
+        }
     });
     stageWrap.addEventListener('mouseleave', () => {
-        switchTo(base + '/gif?t=' + Date.now());
+        if (showingHover) {
+            showingHover = false;
+            switchTo(base + '/gif?t=' + Date.now());
+        }
     });
 
     // Right-clicking the widget shows "Cài đặt" / "Hủy" as an HTML overlay

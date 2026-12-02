@@ -484,7 +484,14 @@ const hoverPreviewKey = ref(String(Date.now()));
 // separate from GifCanvas's own error state so "not uploaded yet" never
 // renders as the generic "lỗi tải ảnh" GifCanvas shows on a real failure.
 const hoverExists = ref(false);
-const loadHoverPreview = () => (chosenHover.value ? chosenHover.value.arrayBuffer() : fetch('/gif/hover?t=' + hoverPreviewKey.value, { cache: 'no-store' }).then((r) => r.arrayBuffer()));
+// Throws (via rejection) when there's genuinely nothing to show - GifCanvas
+// turns that into its own "lỗi tải ảnh" state, but normally `hoverExists`
+// already keeps GifCanvas unmounted in that case (see reloadHoverPreview's
+// ordering below), so this is a defensive fallback, not the primary path.
+const loadHoverPreview = () => (chosenHover.value ? chosenHover.value.arrayBuffer() : fetch('/gif/hover?t=' + hoverPreviewKey.value, { cache: 'no-store' }).then((r) => {
+    if (!r.ok) throw new Error('no hover gif');
+    return r.arrayBuffer();
+}));
 async function refreshHoverExists() {
     if (chosenHover.value) { hoverExists.value = true; return; }
     try {
@@ -494,9 +501,14 @@ async function refreshHoverExists() {
         hoverExists.value = false;
     }
 }
-function reloadHoverPreview() {
+// Await the existence check BEFORE bumping the cache key: GifCanvas reacts
+// to the key changing, so hoverExists must already reflect the new server
+// state by then - otherwise it briefly re-fetches a now-stale key while
+// still mounted (hoverExists still true), hitting a 404 and flashing the
+// generic error label instead of just unmounting.
+async function reloadHoverPreview() {
+    await refreshHoverExists();
     hoverPreviewKey.value = String(Date.now());
-    refreshHoverExists();
 }
 onMounted(refreshHoverExists);
 
