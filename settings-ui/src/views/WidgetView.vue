@@ -678,7 +678,7 @@ async function resetHover() {
 
           <div class="flex-1 flex flex-col gap-2 min-w-0 section-right">
             <h2 class="font-bold flex items-center gap-2 section-title"><Icon name="monitor"/> {{ t('positionLabel') }}</h2>
-            <div class="flex flex-col items-center w-48 mt-1 shrink-0">
+            <div class="flex flex-col items-center w-48 mt-1 shrink-0 self-center">
               <div class="relative aspect-video w-full border-2 border-neutral rounded-md bg-base-200">
                 <button v-for="c in CORNERS" :key="c.id" type="button"
                   class="absolute w-6 h-6 rounded-full border-2 transition-colors"
