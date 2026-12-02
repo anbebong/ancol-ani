@@ -45,6 +45,7 @@ import chevronDown from 'lucide-static/icons/chevron-down.svg?raw';
 import star from 'lucide-static/icons/star.svg?raw';
 import plug from 'lucide-static/icons/plug.svg?raw';
 import send from 'lucide-static/icons/send.svg?raw';
+import mousePointer2 from 'lucide-static/icons/mouse-pointer-2.svg?raw';
 
 // Raw lucide SVG markup by name, rendered through <Icon name="..."/>.
 // Shared by the server portal and the client's local settings page.
@@ -60,4 +61,5 @@ export const ICONS = {
     'wand-2': wandSparkles, 'arrow-left': arrowLeft, 'rotate-cw': rotateCw,
     'flip-horizontal': flipHorizontal, 'flip-vertical': flipVertical,
     'refresh-cw': refreshCw, 'chevron-down': chevronDown, star, plug, send,
+    'mouse-pointer-2': mousePointer2,
 };

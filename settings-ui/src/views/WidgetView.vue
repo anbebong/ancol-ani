@@ -476,6 +476,82 @@ async function pushCurrent() {
         else if (err.message !== '401') toastError(err);
     }
 }
+
+// ---------- hover GIF (optional second slot, shown only on mouseover) ----------
+const hoverPreviewKey = ref(String(Date.now()));
+// Whether there is something to preview right now: a locally picked file
+// not yet applied, or an already-uploaded hover GIF on the server. Kept
+// separate from GifCanvas's own error state so "not uploaded yet" never
+// renders as the generic "lỗi tải ảnh" GifCanvas shows on a real failure.
+const hoverExists = ref(false);
+const loadHoverPreview = () => (chosenHover.value ? chosenHover.value.arrayBuffer() : fetch('/gif/hover?t=' + hoverPreviewKey.value, { cache: 'no-store' }).then((r) => r.arrayBuffer()));
+async function refreshHoverExists() {
+    if (chosenHover.value) { hoverExists.value = true; return; }
+    try {
+        const r = await fetch('/gif/hover', { method: 'HEAD', cache: 'no-store' });
+        hoverExists.value = r.ok;
+    } catch {
+        hoverExists.value = false;
+    }
+}
+function reloadHoverPreview() {
+    hoverPreviewKey.value = String(Date.now());
+    refreshHoverExists();
+}
+onMounted(refreshHoverExists);
+
+const hoverFileInput = ref(null);
+const chosenHover = ref(null);
+const dragOverHover = ref(false);
+const busyHover = ref(false);
+
+function pickHover(file) {
+    if (!file) return;
+    if (!/\.gif$/i.test(file.name) && file.type !== 'image/gif') {
+        toast(t('errGifOnly'), 'error');
+        return;
+    }
+    chosenHover.value = file;
+    hoverExists.value = true;
+    hoverPreviewKey.value = 'local:' + file.name + ':' + file.lastModified + ':' + file.size;
+}
+function onDropHover(e) {
+    dragOverHover.value = false;
+    pickHover(e.dataTransfer.files[0]);
+}
+
+async function applyHover() {
+    if (!chosenHover.value) { toast(t('errPickFile'), 'error'); return; }
+    if (!(await confirmDialog(t('confirmHoverApply'), { confirmText: t('uploadSubmit'), cancelText: t('modalCancel') }))) return;
+    busyHover.value = true;
+    try {
+        const form = new FormData();
+        form.append('gif', chosenHover.value);
+        const res = await fetch('/gif/hover', { method: 'POST', body: form });
+        if (!res.ok) throw new Error(await res.text());
+        chosenHover.value = null;
+        if (hoverFileInput.value) hoverFileInput.value.value = '';
+        reloadHoverPreview();
+        toast(t('toastHoverGifChanged'), 'success');
+    } catch (err) {
+        toastError(err);
+    } finally {
+        busyHover.value = false;
+    }
+}
+
+function cancelPickHover() {
+    chosenHover.value = null;
+    if (hoverFileInput.value) hoverFileInput.value.value = '';
+    reloadHoverPreview();
+}
+
+async function resetHover() {
+    if (!(await confirmDialog(t('confirmHoverReset'), { confirmText: t('resetSubmit'), cancelText: t('modalCancel') }))) return;
+    await fetch('/gif/hover/reset', { method: 'POST' });
+    reloadHoverPreview();
+    toast(t('toastHoverGifReset'), 'success');
+}
 </script>
 
 <template>
@@ -575,6 +651,46 @@ async function pushCurrent() {
               </span>
               <input type="checkbox" class="toggle toggle-primary toggle-sm shrink-0" :checked="autoStart" @change="setAutoStart($event.target.checked)" :aria-label="t('autoStartLabel')"/>
             </label>
+          </div>
+        </div>
+
+        <!-- Hover GIF: same upload/preview/reset shape as the GIF row
+             above, for the optional second slot shown only on mouseover. -->
+        <div class="flex flex-col sm:flex-row gap-5 mt-4 section-row min-w-0">
+          <div class="flex flex-col items-center shrink-0">
+            <h2 class="font-bold flex items-center gap-2 self-start section-title"><Icon name="mouse-pointer-2"/> {{ t('hoverGifTitle') }}</h2>
+            <div class="flex flex-col items-center mt-1">
+              <GifCanvas v-if="hoverExists" :load="loadHoverPreview" :cache-key="hoverPreviewKey" size="w-28 h-28"/>
+              <div v-else class="w-28 h-28 gif-frame flex items-center justify-center">
+                <span class="text-[10px] text-base-content/50 text-center px-1">{{ t('hoverGifHint') }}</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-2 flex-1 min-w-0 btn-container">
+            <p class="text-xs text-base-content/60">{{ t('hoverGifHint') }}</p>
+            <div class="dropzone dropzone-compact" :class="{ 'is-over': dragOverHover }"
+              @click="hoverFileInput?.click()" @dragover.prevent="dragOverHover = true" @dragleave="dragOverHover = false" @drop.prevent="onDropHover">
+              <input ref="hoverFileInput" type="file" accept=".gif,image/gif" class="hidden" @change="pickHover($event.target.files[0])"/>
+              <Icon name="upload" :size="18" class="text-primary"/>
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">{{ chosenHover ? chosenHover.name : t('dropzoneDefault') }}</p>
+                <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
+              </div>
+            </div>
+
+            <div class="flex gap-2 flex-wrap">
+              <button type="button" class="btn btn-primary btn-sm" :disabled="busyHover || !chosenHover" :title="t('uploadSubmit')" @click="applyHover">
+                <span v-if="busyHover" class="loading loading-spinner loading-sm"></span>
+                <Icon v-else name="check"/> <span class="btn-label">{{ t('uploadSubmit') }}</span>
+              </button>
+              <button v-if="chosenHover" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :disabled="busyHover" :title="t('cancelPickBtn')" @click="cancelPickHover">
+                <Icon name="x"/> <span class="btn-label">{{ t('cancelPickBtn') }}</span>
+              </button>
+              <button v-else-if="hoverExists" type="button" class="btn btn-sm btn-ghost border-2 border-neutral gap-2" :title="t('resetSubmit')" @click="resetHover">
+                <Icon name="rotate-ccw"/> <span class="btn-label">{{ t('resetSubmit') }}</span>
+              </button>
+            </div>
           </div>
         </div>
 

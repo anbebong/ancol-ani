@@ -66,6 +66,12 @@ export const translations = {
         errGifOnly: 'Chỉ nhận file .gif',
         confirmApply: 'Áp dụng ảnh GIF này cho widget?',
         confirmReset: 'Đặt lại ảnh mặc định? Ảnh hiện tại sẽ bị thay thế.',
+        hoverGifTitle: 'GIF khi rê chuột (tuỳ chọn)',
+        hoverGifHint: 'Hiện khi rê chuột vào widget, về lại GIF thường ngay khi rê ra. Chưa upload thì rê chuột không đổi gì.',
+        toastHoverGifChanged: 'Đã đổi ảnh GIF khi hover',
+        toastHoverGifReset: 'Đã bỏ ảnh GIF khi hover',
+        confirmHoverApply: 'Áp dụng ảnh GIF này cho trạng thái hover?',
+        confirmHoverReset: 'Bỏ ảnh GIF khi hover? Rê chuột vào widget sẽ không đổi gì nữa.',
 
         // Text adapter (.wasm) - optional automatic source of the widget's
         // text, imported as a file from whoever set it up, instead of
@@ -237,6 +243,12 @@ export const translations = {
         errGifOnly: 'Only .gif files are accepted',
         confirmApply: 'Apply this GIF to the widget?',
         confirmReset: 'Reset to the default image? The current one will be replaced.',
+        hoverGifTitle: 'Hover GIF (optional)',
+        hoverGifHint: 'Shown while the mouse is over the widget, switches back to the normal GIF as soon as it leaves. Leave unset and hovering does nothing.',
+        toastHoverGifChanged: 'Hover GIF updated',
+        toastHoverGifReset: 'Hover GIF removed',
+        confirmHoverApply: 'Apply this GIF to the hover state?',
+        confirmHoverReset: 'Remove the hover GIF? Hovering the widget will no longer change anything.',
 
         adapterLabel: 'Automatic text source',
         adapterHint: 'Import a .wasm file you were given so the widget pulls its text automatically, instead of typing it above. With none imported, the widget just uses the "Display text" box above.',
