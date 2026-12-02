@@ -938,7 +938,7 @@ async function resetHover() {
    not in the shared file, since login's input isn't too thick, this
    textarea just reads heavier next to its own small icon-only button. */
 .text-input-thin.auth-input { border-width: 1px !important; }
-.text-input-thin.auth-input:focus-within { box-shadow: 2px 2px 0 #5c3eeb55 !important; }
+.text-input-thin.auth-input:focus-within { box-shadow: 2px 2px 0 oklch(var(--p) / 0.33) !important; }
 
 /* .dropzone-compact: shrinks the shared .dropzone (pixel.css, also used by
    LibraryView here and in the portal) down for this narrower GIF column -
@@ -972,7 +972,7 @@ async function resetHover() {
     top: 0;
     bottom: 0;
     width: 1px;
-    background: linear-gradient(180deg, #8b73ff, #ff6bd6);
+    background: linear-gradient(180deg, oklch(var(--p)), oklch(var(--s)));
     -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 12px);
     mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 12px);
   }
@@ -983,7 +983,7 @@ async function resetHover() {
    it out). */
 .row2-divider {
   width: 1px;
-  background: linear-gradient(180deg, #8b73ff, #ff6bd6);
+  background: linear-gradient(180deg, oklch(var(--p)), oklch(var(--s)));
   -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 12px);
   mask-image: repeating-linear-gradient(180deg, #000 0 6px, transparent 6px 12px);
 }
@@ -998,7 +998,7 @@ async function resetHover() {
   right: 0;
   top: 0;
   height: 1px;
-  background: linear-gradient(90deg, #8b73ff, #ff6bd6);
+  background: linear-gradient(90deg, oklch(var(--p)), oklch(var(--s)));
   -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 12px);
   mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 12px);
 }

@@ -211,7 +211,7 @@ const policyContact = 'angokodau@gmail.com';
 </template>
 
 <style scoped>
-.release-current { border-color: #5c3eeb; }
+.release-current { border-color: oklch(var(--p)); }
 .release-row {
   display: flex;
   align-items: center;
@@ -223,8 +223,8 @@ const policyContact = 'angokodau@gmail.com';
   border-radius: inherit;
   transition: background .15s ease;
 }
-.release-row:hover { background: rgba(92, 62, 235, 0.08); }
-.release-row:focus-visible { outline: 2px solid #5c3eeb; outline-offset: -2px; }
+.release-row:hover { background: oklch(var(--p) / 0.08); }
+.release-row:focus-visible { outline: 2px solid oklch(var(--p)); outline-offset: -2px; }
 .release-chevron { color: #8d89a8; transition: transform .2s ease; }
 .release-chevron.is-open { transform: rotate(180deg); }
 .changelog-list {
@@ -236,7 +236,7 @@ const policyContact = 'angokodau@gmail.com';
   font-size: 0.9rem;
   line-height: 1.5;
 }
-.changelog-list li::marker { color: #5c3eeb; }
+.changelog-list li::marker { color: oklch(var(--p)); }
 .changelog-list code {
   padding: 0.05rem 0.35rem;
   font-size: 0.8rem;

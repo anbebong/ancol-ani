@@ -17,9 +17,12 @@ html, body {
   /* The one accent gradient for every colored button/active-state in the
      product (tabs, primary buttons, page icons, the header's gradient
      buttons) - defined once so they all read as the same color, not
-     several similar-but-different purples. */
-  --grad-accent: linear-gradient(135deg, #5c3eeb, #8b3ee0);
-  --grad-accent-hover: linear-gradient(135deg, #6c4eff, #9b4ee8);
+     several similar-but-different purples. Built from the daisyUI theme's
+     own --p/--s (see theme/tailwind.shared.cjs) so picking a different
+     color preset (theme/themePresets.js) actually repaints these too,
+     not just plain btn-primary/btn-accent. */
+  --grad-accent: linear-gradient(135deg, oklch(var(--p)), oklch(var(--s)));
+  --grad-accent-hover: linear-gradient(135deg, color-mix(in oklch, oklch(var(--p)) 100%, white 15%), color-mix(in oklch, oklch(var(--s)) 100%, white 15%));
 }
 
 body {
@@ -57,11 +60,11 @@ body {
 }
 .input:focus, .input:focus-within {
   outline: none;
-  border-color: #5c3eeb;
+  border-color: oklch(var(--p));
 }
 
 .gradient-text {
-  background: linear-gradient(90deg, #8b73ff, #ff6bd6);
+  background: var(--grad-accent);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -169,7 +172,7 @@ body {
   background: #0e0e22;
   transition: border-color .15s ease;
 }
-.user-chip:hover, .user-chip.is-active { border-color: #5c3eeb; }
+.user-chip:hover, .user-chip.is-active { border-color: oklch(var(--p)); }
 
 /* ---------- pages ---------- */
 
@@ -181,7 +184,7 @@ body {
   justify-content: center;
   border-radius: 0.5rem;
   color: #fff;
-  background: linear-gradient(135deg, #5c3eeb, #ff6bd6);
+  background: var(--grad-accent);
   border: 2px solid #35335a;
   box-shadow: 3px 3px 0 #000;
 }
@@ -212,8 +215,8 @@ body {
   transition: border-color .15s ease, background .15s ease;
 }
 .dropzone:hover, .dropzone.is-over {
-  border-color: #5c3eeb;
-  background: rgba(92, 62, 235, 0.12);
+  border-color: oklch(var(--p));
+  background: oklch(var(--p) / 0.12);
 }
 
 .empty-state {
@@ -256,7 +259,7 @@ body {
   border-radius: 0.375rem;
   text-align: left;
 }
-.link-box:hover { color: #e8e8f0; border-color: #5c3eeb; }
+.link-box:hover { color: #e8e8f0; border-color: oklch(var(--p)); }
 
 /* ---------- login / register screen ---------- */
 
@@ -278,7 +281,7 @@ body {
 
 .auth-stripe {
   height: 6px;
-  background: linear-gradient(90deg, #5c3eeb, #ff6bd6);
+  background: var(--grad-accent);
 }
 
 .auth-mascot {
@@ -341,8 +344,8 @@ body {
   border: 2px solid #35335a !important;
 }
 .auth-input:focus-within {
-  border-color: #5c3eeb !important;
-  box-shadow: 3px 3px 0 #5c3eeb55 !important;
+  border-color: oklch(var(--p)) !important;
+  box-shadow: 3px 3px 0 oklch(var(--p) / 0.33) !important;
 }
 .auth-input input { outline: none; }
 
@@ -393,7 +396,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #ff6bd6;
+  background: oklch(var(--s));
   box-shadow: 0 0 0 2px #14142b;
 }
 
