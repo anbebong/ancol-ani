@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 // --- minimal hand-rolled WASM module builder for negative-path fixtures ---
@@ -161,6 +162,121 @@ func buildWasmFixture(t *testing.T, exports []string, infoJSON string) []byte {
 	out = append(out, section(10, codeSec)...)
 	out = append(out, section(11, dataSec)...)
 	return out
+}
+
+// buildLoopingInfoWasmFixture is a variant of buildWasmFixture whose info()
+// body is an infinite loop (loop / br 0 / end) instead of returning a
+// packed string - used to prove the validator's timeout actually cuts off
+// guest execution rather than merely wrapping a call that returns quickly.
+func buildLoopingInfoWasmFixture(t *testing.T, exports []string) []byte {
+	t.Helper()
+
+	type fnSpec struct {
+		name    string
+		typeIdx uint32
+	}
+	allSpecs := map[string]fnSpec{
+		"alloc":         {"alloc", 0},
+		"config_schema": {"config_schema", 1},
+		"configure":     {"configure", 2},
+		"poll":          {"poll", 1},
+		"info":          {"info", 1},
+		"status":        {"status", 1},
+		"log":           {"log", 1},
+	}
+
+	var specs []fnSpec
+	for _, name := range exports {
+		specs = append(specs, allSpecs[name])
+	}
+
+	var typeSec []byte
+	typeSec = append(typeSec, uleb128(3)...)
+	typeSec = append(typeSec, 0x60, 0x01, 0x7f, 0x01, 0x7f) // type0
+	typeSec = append(typeSec, 0x60, 0x00, 0x01, 0x7e)       // type1
+	typeSec = append(typeSec, 0x60, 0x02, 0x7f, 0x7f, 0x00) // type2
+
+	var funcSec []byte
+	funcSec = append(funcSec, uleb128(uint32(len(specs)))...)
+	for _, s := range specs {
+		funcSec = append(funcSec, uleb128(s.typeIdx)...)
+	}
+
+	memSec := append(uleb128(1), 0x00)
+	memSec = append(memSec, uleb128(1)...)
+
+	var codeSec []byte
+	codeSec = append(codeSec, uleb128(uint32(len(specs)))...)
+	for _, s := range specs {
+		var body []byte
+		body = append(body, uleb128(0)...) // no locals
+		switch s.name {
+		case "alloc":
+			body = append(body, 0x41, 0x00) // i32.const 0
+		case "configure":
+			// no instructions, no result
+		case "info":
+			// loop / br 0 / end (loop) -> never terminates; the loop body
+			// unconditionally branches back to itself, so falling off the
+			// loop's own "end" is impossible at runtime, but the outer
+			// function frame isn't automatically marked unreachable by
+			// that alone (only the loop's own frame is) - add an explicit
+			// "unreachable" opcode so validation doesn't require a real
+			// i64 result on a path that can never actually execute.
+			body = append(body, 0x03, 0x40) // loop, blocktype empty
+			body = append(body, 0x0c, 0x00) // br 0
+			body = append(body, 0x0b)       // end (loop)
+			body = append(body, 0x00)       // unreachable
+		default:
+			body = append(body, 0x42, 0x00)
+		}
+		body = append(body, 0x0b) // end (function)
+		codeSec = append(codeSec, uleb128(uint32(len(body)))...)
+		codeSec = append(codeSec, body...)
+	}
+
+	var expSec []byte
+	expSec = append(expSec, uleb128(uint32(len(specs)+1))...)
+	for i, s := range specs {
+		expSec = append(expSec, uleb128(uint32(len(s.name)))...)
+		expSec = append(expSec, []byte(s.name)...)
+		expSec = append(expSec, 0x00) // func kind
+		expSec = append(expSec, uleb128(uint32(i))...)
+	}
+	expSec = append(expSec, uleb128(uint32(len("memory")))...)
+	expSec = append(expSec, []byte("memory")...)
+	expSec = append(expSec, 0x02) // mem kind
+	expSec = append(expSec, uleb128(0)...)
+
+	var out []byte
+	out = append(out, []byte("\x00asm")...)
+	out = append(out, 0x01, 0x00, 0x00, 0x00)
+	out = append(out, section(1, typeSec)...)
+	out = append(out, section(3, funcSec)...)
+	out = append(out, section(5, memSec)...)
+	out = append(out, section(7, expSec)...)
+	out = append(out, section(10, codeSec)...)
+	return out
+}
+
+func TestValidateWasmUpload_LoopingModuleIsCutOff(t *testing.T) {
+	data := buildLoopingInfoWasmFixture(t, fullExports)
+
+	done := make(chan struct{})
+	var err error
+	go func() {
+		_, err = validateWasmUpload(context.Background(), data)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+		if err == nil {
+			t.Fatal("expected an error for a module whose info() never returns")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("validateWasmUpload did not return within 5s for a looping module - timeout is not cutting off guest execution")
+	}
 }
 
 var fullExports = []string{"alloc", "config_schema", "configure", "poll", "info", "status", "log"}

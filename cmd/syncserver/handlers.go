@@ -565,12 +565,18 @@ func (s *server) handleAdminResetPassword(w http.ResponseWriter, r *http.Request
 }
 
 func (s *server) handleAdminDeleteUser(w http.ResponseWriter, r *http.Request, id int64) {
-	if err := s.store.DeleteUser(id); err == ErrNotFound {
+	wasmPaths, err := s.store.DeleteUser(id)
+	if err == ErrNotFound {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	} else if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
+	}
+	// Best-effort: the DB commit already succeeded, so a file-cleanup
+	// failure here shouldn't turn into an error response.
+	for _, path := range wasmPaths {
+		_ = deleteWasmFile(path)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

@@ -155,35 +155,58 @@ func (s *Store) ListUsers() ([]UserSummary, error) {
 	return users, err
 }
 
-func (s *Store) DeleteUser(id int64) error {
+// DeleteUser removes a user and all data owned by or referencing them,
+// including wasm adapter files on disk - collected here (before the rows
+// naming them are deleted) and removed by the caller after a successful
+// commit, mirroring DeleteWasmAdapter's path-then-commit-then-file-delete
+// order. GIFs need no such step: their bytes live in the DB, not on disk.
+func (s *Store) DeleteUser(id int64) ([]string, error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback()
 
+	var wasmPaths []string
+	if err := tx.Select(&wasmPaths, tx.Rebind(`SELECT path FROM wasm_adapters WHERE user_id = ?`), id); err != nil {
+		return nil, err
+	}
+
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM share_history WHERE user_id = ?`), id); err != nil {
-		return err
+		return nil, err
 	}
 	// stars this user gave, and stars on this user's GIFs
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM gif_stars WHERE user_id = ? OR gif_id IN (SELECT id FROM gifs WHERE user_id = ?)`), id, id); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM gifs WHERE user_id = ?`), id); err != nil {
-		return err
+		return nil, err
+	}
+	// stars this user gave, and stars on this user's wasm adapters
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_stars WHERE user_id = ? OR adapter_id IN (SELECT id FROM wasm_adapters WHERE user_id = ?)`), id, id); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_share_history WHERE adapter_id IN (SELECT id FROM wasm_adapters WHERE user_id = ?)`), id); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_adapters WHERE user_id = ?`), id); err != nil {
+		return nil, err
 	}
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM sessions WHERE user_id = ?`), id); err != nil {
-		return err
+		return nil, err
 	}
 	res, err := tx.Exec(tx.Rebind(`DELETE FROM users WHERE id = ?`), id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return wasmPaths, nil
 }
 
 func (s *Store) SetAdmin(username string, isAdmin bool) error {
@@ -775,13 +798,18 @@ func (s *Store) GetPublicWasmPath(slug string) (string, error) {
 // optionally filtered by a free-text search over name/description/tags
 // (q). Returns the page plus the total count matching the same filter (for
 // a page X/Y indicator).
-func (s *Store) ListPublicWasm(viewerID int64, limit, offset int, q string) ([]PublicWasmEntry, int64, error) {
+func (s *Store) ListPublicWasm(viewerID int64, limit, offset int, q, sort string) ([]PublicWasmEntry, int64, error) {
 	where := `WHERE a.is_public = 1`
 	args := []any{}
 	if q != "" {
 		where += ` AND (a.name LIKE ? OR a.description LIKE ? OR a.tags LIKE ?)`
 		like := "%" + q + "%"
 		args = append(args, like, like, like)
+	}
+
+	order := `a.updated_at DESC`
+	if sort == "stars" {
+		order = `stars DESC, a.updated_at DESC`
 	}
 
 	entries := []PublicWasmEntry{}
@@ -793,7 +821,7 @@ func (s *Store) ListPublicWasm(viewerID int64, limit, offset int, q string) ([]P
 		       EXISTS (SELECT 1 FROM wasm_stars st WHERE st.adapter_id = a.id AND st.user_id = ?) AS starred
 		FROM wasm_adapters a JOIN users u ON u.id = a.user_id
 		` + where + `
-		ORDER BY a.updated_at DESC LIMIT ? OFFSET ?
+		ORDER BY ` + order + ` LIMIT ? OFFSET ?
 	`
 	// viewerID's placeholder comes first (it's in the SELECT list)
 	listArgs := append(append([]any{viewerID}, args...), limit, offset)

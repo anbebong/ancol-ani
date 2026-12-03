@@ -107,7 +107,7 @@ func TestStars(t *testing.T) {
 	if left != 0 {
 		t.Fatalf("stars left on deleted gif: %d", left)
 	}
-	if err := st.DeleteUser(bob); err != nil {
+	if _, err := st.DeleteUser(bob); err != nil {
 		t.Fatal(err)
 	}
 	list, _, _ = st.ListPublic(alice, 10, 0, "", "", "")

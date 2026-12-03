@@ -185,9 +185,10 @@ func (s *server) handleUnshareWasmAdapter(w http.ResponseWriter, r *http.Request
 // handlePublicWasmList: GET /public/wasm?q=&page=&pageSize=
 func (s *server) handlePublicWasmList(w http.ResponseWriter, r *http.Request, userID int64) {
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
+	sort := r.URL.Query().Get("sort") // "stars" = most starred first
 	page, pageSize, offset := parsePagination(r)
 
-	entries, total, err := s.store.ListPublicWasm(userID, pageSize, offset, q)
+	entries, total, err := s.store.ListPublicWasm(userID, pageSize, offset, q, sort)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return

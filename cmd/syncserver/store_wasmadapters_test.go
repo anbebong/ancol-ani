@@ -192,12 +192,68 @@ func TestListPublicWasm_FiltersByQ(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	list, total, err := st.ListPublicWasm(alice, 10, 0, "Unique")
+	list, total, err := st.ListPublicWasm(alice, 10, 0, "Unique", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if total != 1 || len(list) != 1 || list[0].Slug != "slug-1" {
 		t.Fatalf("filtered list: total=%d list=%+v", total, list)
+	}
+}
+
+func TestListPublicWasm_SortsByStars(t *testing.T) {
+	st := newTestStore(t)
+	alice := mustUser(t, st, "alice")
+	bob := mustUser(t, st, "bob")
+	id1 := mustPublicWasmAdapter(t, st, alice, "a1", "slug-1")
+	id2 := mustPublicWasmAdapter(t, st, alice, "a2", "slug-2")
+	_ = id1
+	// slug-2 gets a star, slug-1 does not - it should sort first with sort=stars.
+	if _, _, err := st.SetWasmStar(bob, "slug-2", true); err != nil {
+		t.Fatal(err)
+	}
+	_ = id2
+
+	list, _, err := st.ListPublicWasm(alice, 10, 0, "", "stars")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 2 || list[0].Slug != "slug-2" {
+		t.Fatalf("expected slug-2 (more stars) first, got %+v", list)
+	}
+}
+
+func TestDeleteUser_CascadesWasmAdaptersAndStars(t *testing.T) {
+	st := newTestStore(t)
+	alice := mustUser(t, st, "alice")
+	bob := mustUser(t, st, "bob")
+	id := mustPublicWasmAdapter(t, st, alice, "alice/a1.wasm", "slug-a")
+	if _, _, err := st.SetWasmStar(bob, "slug-a", true); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := st.GetPublicWasmPath("slug-a"); err != nil {
+		t.Fatalf("expected adapter to be servable before delete, got %v", err)
+	}
+
+	paths, err := st.DeleteUser(alice)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(paths) != 1 || paths[0] != "alice/a1.wasm" {
+		t.Fatalf("expected returned paths [alice/a1.wasm], got %v", paths)
+	}
+
+	if _, err := st.GetPublicWasmPath("slug-a"); err != ErrNotFound {
+		t.Fatalf("expected ErrNotFound after deleting owner, got %v", err)
+	}
+
+	var starCount int64
+	if err := st.db.Get(&starCount, `SELECT COUNT(*) FROM wasm_stars WHERE adapter_id = ?`, id); err != nil {
+		t.Fatal(err)
+	}
+	if starCount != 0 {
+		t.Fatalf("expected stars to be gone, got %d", starCount)
 	}
 }
 

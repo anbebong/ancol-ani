@@ -91,7 +91,9 @@ func validateWasmUpload(ctx context.Context, wasmBytes []byte) (map[string]any, 
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 
-	rt := wazero.NewRuntime(ctx)
+	rt := wazero.NewRuntimeWithConfig(ctx, wazero.NewRuntimeConfig().
+		WithCloseOnContextDone(true).
+		WithMemoryLimitPages(256))
 	defer rt.Close(ctx)
 
 	_, err := rt.NewHostModuleBuilder("env").
