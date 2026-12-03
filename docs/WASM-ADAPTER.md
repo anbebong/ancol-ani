@@ -118,6 +118,18 @@ response rỗng nghĩa là gì.
 
 Chỉ hỗ trợ `GET`. Cần method/header khác thì chưa có - mở rộng sau nếu cần.
 
+## Host import - nguồn ngẫu nhiên thật
+
+Sandbox không có clock/syscall nên adapter không tự có cách lấy entropy (vd
+để xáo trộn 1 danh sách cố định ra thứ tự khác mỗi lần app mở lại). App cấp:
+
+```
+env.random_seed: () -> i64
+```
+
+Trả về 1 số `int64` ngẫu nhiên thật (từ `crypto/rand` của Go) mỗi lần gọi.
+Không có tham số, **không bao giờ lỗi/trap** - luôn trả về 1 giá trị.
+
 ## Field cấu hình đặc biệt: `_interval_sec`
 
 Muốn cho khách tự chỉnh chu kỳ gọi `poll` (giây), adapter khai báo field

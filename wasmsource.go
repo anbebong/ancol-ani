@@ -80,6 +80,8 @@ package main
 //       what an empty response means for it.
 import (
 	"context"
+	"crypto/rand"
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -210,6 +212,20 @@ func hostHTTPFetch(ctx context.Context, mod api.Module, stack []uint64) {
 		return
 	}
 	stack[0] = uint64(respPtr)<<32 | uint64(uint32(len(body)))
+}
+
+// hostRandomSeed backs the "env.random_seed" import - an adapter's only way
+// to get real entropy (e.g. to shuffle a fixed list differently on every
+// app start), since the wasm sandbox has no clock/syscall of its own. Always
+// returns a value (never traps): crypto/rand failing is not something an
+// adapter should ever have to handle, so a time-based fallback stands in
+// for it instead.
+func hostRandomSeed(ctx context.Context, mod api.Module, stack []uint64) {
+	var buf [8]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		binary.LittleEndian.PutUint64(buf[:], uint64(time.Now().UnixNano()))
+	}
+	stack[0] = binary.LittleEndian.Uint64(buf[:])
 }
 
 // Several adapters can be imported at once (one per customer/source), each
@@ -414,6 +430,9 @@ func loadWasmAdapter(ctx context.Context, wasmBytes []byte) (*wasmAdapter, error
 		NewFunctionBuilder().
 		WithGoModuleFunction(api.GoModuleFunc(hostHTTPFetch), []api.ValueType{api.ValueTypeI32, api.ValueTypeI32}, []api.ValueType{api.ValueTypeI64}).
 		Export("http_fetch").
+		NewFunctionBuilder().
+		WithGoModuleFunction(api.GoModuleFunc(hostRandomSeed), []api.ValueType{}, []api.ValueType{api.ValueTypeI64}).
+		Export("random_seed").
 		Instantiate(ctx)
 	if err != nil {
 		rt.Close(ctx)
