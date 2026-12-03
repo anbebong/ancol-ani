@@ -148,6 +148,9 @@ export const translations = {
         toastWasmUnshared: 'Đã gỡ chia sẻ',
         toastWasmDeleted: 'Đã xóa khỏi thư viện',
         toastWasmPulled: 'Đã nạp module vào widget',
+        toastWasmImported: 'Đã nạp module vào danh sách adapter — vào Widget > Tự động để chọn dùng',
+        confirmWasmPull: 'Nạp module WASM này vào danh sách adapter? Bạn cần tự chọn và bật Tự động sau đó.',
+        confirmWasmUnshare: 'Gỡ chia sẻ module WASM này?',
         confirmWasmDelete: 'Xóa adapter này khỏi thư viện trên server?',
         errWasmOnly: 'Chỉ nhận file .wasm',
 
@@ -343,6 +346,9 @@ export const translations = {
         toastWasmUnshared: 'Unshared',
         toastWasmDeleted: 'Removed from library',
         toastWasmPulled: 'Module loaded into the widget',
+        toastWasmImported: 'Imported — go to Widget > Automatic to select and enable it',
+        confirmWasmPull: 'Import this WASM module into your adapter list? You\'ll need to select and enable it yourself afterward.',
+        confirmWasmUnshare: 'Unshare this WASM module?',
         confirmWasmDelete: 'Remove this adapter from the server library?',
         errWasmOnly: 'Only .wasm files are accepted',
 

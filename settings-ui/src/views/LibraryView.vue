@@ -154,10 +154,10 @@ async function runWasm(fn, okMsg) {
 }
 
 async function useWasm(w) {
-    if (!(await confirmDialog(t('confirmPull'), { confirmText: t('wasmUseBtn'), cancelText: t('modalCancel') }))) return;
+    if (!(await confirmDialog(t('confirmWasmPull'), { confirmText: t('wasmUseBtn'), cancelText: t('modalCancel') }))) return;
     try {
         await pullWasmToLocal(`/me/wasm-adapters/${w.id}/file`);
-        toast(t('toastWasmPulled'), 'success');
+        toast(t('toastWasmImported'), 'success');
     } catch (err) {
         report(err);
     }
@@ -167,7 +167,7 @@ function shareWasm(w) {
     runWasm(() => serverApi(`/me/wasm-adapters/${w.id}/share`, { method: 'POST' }), t('toastWasmShared'));
 }
 async function unshareWasm(w) {
-    if (!(await confirmDialog(t('confirmUnshare'), { confirmText: t('unshareBtn'), cancelText: t('modalCancel') }))) return;
+    if (!(await confirmDialog(t('confirmWasmUnshare'), { confirmText: t('unshareBtn'), cancelText: t('modalCancel') }))) return;
     runWasm(() => serverApi(`/me/wasm-adapters/${w.id}/unshare`, { method: 'POST' }), t('toastWasmUnshared'));
 }
 async function removeWasm(w) {
@@ -190,7 +190,10 @@ async function uploadWasm(file) {
         toast(t('toastWasmUploaded'), 'success');
         await loadWasm();
     } catch (err) {
-        if (/quota|toi da/i.test(err.message)) toast(t('wasmQuotaFull'), 'error');
+        // server's quota message contains "so wasm adapter" - matched
+        // narrowly so it doesn't also catch errWasmTooLarge's "...toi da
+        // 5MB" size-error text (that regex used to be /quota|toi da/i).
+        if (/so wasm adapter/i.test(err.message)) toast(t('wasmQuotaFull'), 'error');
         else report(err);
     } finally {
         wasmUploading.value = false;
