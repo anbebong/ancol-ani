@@ -164,8 +164,12 @@ async function runWasm(fn, okMsg) {
     }
 }
 
-function shareWasm(w) {
-    runWasm(() => api(`/me/wasm-adapters/${w.id}/share`, { method: 'POST' }), 'Đã chia sẻ công khai');
+function shareWasm(w, tags) {
+    runWasm(() => api(`/me/wasm-adapters/${w.id}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tags }),
+    }), 'Đã chia sẻ công khai');
 }
 function unshareWasm(w) {
     runWasm(() => api(`/me/wasm-adapters/${w.id}/unshare`, { method: 'POST' }), 'Đã gỡ chia sẻ');
@@ -307,7 +311,7 @@ function onWasmDrop(e) {
 
     <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
       <WasmCard v-for="w in wasmItems" :key="w.id" :item="w" mine
-        @share="shareWasm(w)" @unshare="unshareWasm(w)" @remove="removeWasm(w)"/>
+        @share="(tags) => shareWasm(w, tags)" @unshare="unshareWasm(w)" @remove="removeWasm(w)"/>
     </div>
 
     <Pager :page="wasmPage" :total="wasmTotal" @change="loadWasm"/>

@@ -698,14 +698,14 @@ func (s *Store) DeleteWasmAdapter(userID, id int64) (string, error) {
 
 // ShareWasmAdapter publishes one adapter slot under a random slug.
 // name/description/author/version come from upload-time info(), not from
-// the share call, so this only sets is_public/slug/updated_at and logs
-// wasm_share_history. Ownership is enforced by the user_id match in the
-// WHERE clause.
-func (s *Store) ShareWasmAdapter(userID, id int64, slug string) error {
+// the share call - only tags are settable here, same as GIFs, since info()
+// has no concept of tags. Ownership is enforced by the user_id match in
+// the WHERE clause.
+func (s *Store) ShareWasmAdapter(userID, id int64, slug, tags string) error {
 	res, err := s.db.Exec(s.db.Rebind(`
-		UPDATE wasm_adapters SET is_public = 1, slug = ?, updated_at = `+now(s.driver)+`
+		UPDATE wasm_adapters SET is_public = 1, slug = ?, tags = ?, updated_at = `+now(s.driver)+`
 		WHERE id = ? AND user_id = ?
-	`), slug, id, userID)
+	`), slug, tags, id, userID)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return ErrDuplicate

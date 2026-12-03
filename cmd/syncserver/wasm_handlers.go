@@ -157,8 +157,13 @@ func (s *server) handleGetWasmAdapterFile(w http.ResponseWriter, r *http.Request
 }
 
 func (s *server) handleShareWasmAdapter(w http.ResponseWriter, r *http.Request, userID, id int64) {
+	var body struct {
+		Tags string `json:"tags"`
+	}
+	json.NewDecoder(r.Body).Decode(&body)
+
 	slug := randomHex(8)
-	err := s.store.ShareWasmAdapter(userID, id, slug)
+	err := s.store.ShareWasmAdapter(userID, id, slug, normalizeTags(body.Tags))
 	if err == ErrNotFound {
 		http.Error(w, "khong tim thay wasm adapter", http.StatusNotFound)
 		return

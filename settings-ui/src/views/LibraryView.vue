@@ -21,6 +21,15 @@ function draft(id) {
     return drafts[id];
 }
 
+// Tags are the only thing settable at wasm-share time (name/description/
+// author/version come from the module's own info()), same as GIFs let you
+// set name+tags on share.
+const wasmDrafts = reactive({});
+function wasmDraft(id) {
+    if (!wasmDrafts[id]) wasmDrafts[id] = { tags: '' };
+    return wasmDrafts[id];
+}
+
 const quota = computed(() => account.me?.gifQuota ?? null);
 const full = computed(() => quota.value !== null && total.value >= quota.value);
 
@@ -164,7 +173,12 @@ async function useWasm(w) {
 }
 
 function shareWasm(w) {
-    runWasm(() => serverApi(`/me/wasm-adapters/${w.id}/share`, { method: 'POST' }), t('toastWasmShared'));
+    const tags = wasmDraft(w.id).tags;
+    runWasm(() => serverApi(`/me/wasm-adapters/${w.id}/share`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tags }),
+    }), t('toastWasmShared'));
 }
 async function unshareWasm(w) {
     if (!(await confirmDialog(t('confirmWasmUnshare'), { confirmText: t('unshareBtn'), cancelText: t('modalCancel') }))) return;
@@ -320,6 +334,8 @@ function onWasmDrop(e) {
           </div>
 
           <button class="btn btn-primary btn-sm gap-1" @click="useWasm(w)"><Icon name="download"/> {{ t('wasmUseBtn') }}</button>
+
+          <input v-if="!w.isPublic" v-model="wasmDraft(w.id).tags" type="text" :placeholder="t('shareTagsPlaceholder')" class="input input-bordered input-sm w-full"/>
 
           <div class="flex gap-2">
             <button v-if="w.isPublic" class="btn btn-warning btn-sm flex-1" @click="unshareWasm(w)">{{ t('unshareBtn') }}</button>

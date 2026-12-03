@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import { tagList } from '../api.js';
 import Icon from '@theme/components/Icon.vue';
 import StarButton from '@theme/components/StarButton.vue';
@@ -12,6 +13,11 @@ const props = defineProps({
     busy: { type: Boolean, default: false },
 });
 const emit = defineEmits(['share', 'unshare', 'remove', 'star']);
+
+// Tags are the only thing settable at share time (name/description/author/
+// version come from the module's own info()), same as GIFs let you set
+// name+tags on share.
+const tagsInput = ref('');
 </script>
 
 <template>
@@ -34,9 +40,11 @@ const emit = defineEmits(['share', 'unshare', 'remove', 'star']);
         <p v-if="item.tags" class="text-xs text-secondary truncate">{{ tagList(item.tags) }}</p>
       </div>
 
+      <input v-if="mine && !item.isPublic" v-model="tagsInput" type="text" placeholder="Tag, phân tách bằng dấu phẩy" class="input input-bordered input-sm w-full"/>
+
       <div v-if="mine" class="flex gap-2">
         <button v-if="item.isPublic" class="btn btn-warning btn-sm flex-1" @click="emit('unshare')">Gỡ chia sẻ</button>
-        <button v-else class="btn btn-success btn-sm flex-1 gap-1" @click="emit('share')"><Icon name="globe"/> Chia sẻ</button>
+        <button v-else class="btn btn-success btn-sm flex-1 gap-1" @click="emit('share', tagsInput)"><Icon name="globe"/> Chia sẻ</button>
         <button class="btn btn-error btn-sm btn-square" title="Xóa" @click="emit('remove')"><Icon name="trash-2"/></button>
       </div>
     </div>

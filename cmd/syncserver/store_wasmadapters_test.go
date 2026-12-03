@@ -20,7 +20,7 @@ func mustWasmAdapter(t *testing.T, st *Store, owner int64, path string) int64 {
 func mustPublicWasmAdapter(t *testing.T, st *Store, owner int64, path, slug string) int64 {
 	t.Helper()
 	id := mustWasmAdapter(t, st, owner, path)
-	if err := st.ShareWasmAdapter(owner, id, slug); err != nil {
+	if err := st.ShareWasmAdapter(owner, id, slug, ""); err != nil {
 		t.Fatal(err)
 	}
 	return id
@@ -109,7 +109,7 @@ func TestShareWasmAdapter_SetsPublicAndLogsHistory(t *testing.T) {
 	alice := mustUser(t, st, "alice")
 	id := mustWasmAdapter(t, st, alice, "a1")
 
-	if err := st.ShareWasmAdapter(alice, id, "slug-a"); err != nil {
+	if err := st.ShareWasmAdapter(alice, id, "slug-a", ""); err != nil {
 		t.Fatal(err)
 	}
 
@@ -135,7 +135,7 @@ func TestUnshareWasmAdapter_ClosesHistoryRow(t *testing.T) {
 	alice := mustUser(t, st, "alice")
 	id := mustWasmAdapter(t, st, alice, "a1")
 
-	if err := st.ShareWasmAdapter(alice, id, "slug-a"); err != nil {
+	if err := st.ShareWasmAdapter(alice, id, "slug-a", ""); err != nil {
 		t.Fatal(err)
 	}
 	if err := st.UnshareWasmAdapter(alice, id); err != nil {
@@ -179,10 +179,10 @@ func TestListPublicWasm_FiltersByQ(t *testing.T) {
 	alice := mustUser(t, st, "alice")
 	id1 := mustWasmAdapter(t, st, alice, "a1")
 	id2 := mustWasmAdapter(t, st, alice, "a2")
-	if err := st.ShareWasmAdapter(alice, id1, "slug-1"); err != nil {
+	if err := st.ShareWasmAdapter(alice, id1, "slug-1", ""); err != nil {
 		t.Fatal(err)
 	}
-	if err := st.ShareWasmAdapter(alice, id2, "slug-2"); err != nil {
+	if err := st.ShareWasmAdapter(alice, id2, "slug-2", ""); err != nil {
 		t.Fatal(err)
 	}
 	// both share the same "Adapter" name set by mustWasmAdapter; rename one
