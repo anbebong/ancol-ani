@@ -1,0 +1,44 @@
+<script setup>
+import { tagList } from '../api.js';
+import Icon from '@theme/components/Icon.vue';
+import StarButton from '@theme/components/StarButton.vue';
+
+// Presentation-only: no api() calls here. Shared by LibraryView (mine=true,
+// owner actions) and GalleryView (mine=false, star-only), mirroring the
+// inline GIF card markup in those same views but as a reusable component.
+const props = defineProps({
+    item: { type: Object, required: true },
+    mine: { type: Boolean, default: false },
+    busy: { type: Boolean, default: false },
+});
+const emit = defineEmits(['share', 'unshare', 'remove', 'star']);
+</script>
+
+<template>
+  <div class="card bg-base-100 gif-card">
+    <div class="card-body p-4 gap-3">
+      <div class="relative flex items-start justify-between gap-2">
+        <span v-if="mine" class="badge badge-sm" :class="item.isPublic ? 'badge-success' : 'badge-neutral'">
+          {{ item.isPublic ? 'công khai' : 'riêng tư' }}
+        </span>
+        <span v-else></span>
+        <StarButton :readonly="mine" :starred="!!item.starred" :count="item.stars || 0" :busy="busy"
+          :title="mine ? 'Số người đã star adapter này' : (item.starred ? 'Bỏ star' : 'Star adapter này')"
+          @toggle="emit('star')"/>
+      </div>
+
+      <div class="min-w-0">
+        <p class="font-bold truncate">{{ item.name }}</p>
+        <p v-if="item.description" class="text-xs text-base-content/60 truncate">{{ item.description }}</p>
+        <p class="text-xs text-base-content/60 truncate">{{ item.author }} · v{{ item.version }}</p>
+        <p v-if="item.tags" class="text-xs text-secondary truncate">{{ tagList(item.tags) }}</p>
+      </div>
+
+      <div v-if="mine" class="flex gap-2">
+        <button v-if="item.isPublic" class="btn btn-warning btn-sm flex-1" @click="emit('unshare')">Gỡ chia sẻ</button>
+        <button v-else class="btn btn-success btn-sm flex-1 gap-1" @click="emit('share')"><Icon name="globe"/> Chia sẻ</button>
+        <button class="btn btn-error btn-sm btn-square" title="Xóa" @click="emit('remove')"><Icon name="trash-2"/></button>
+      </div>
+    </div>
+  </div>
+</template>

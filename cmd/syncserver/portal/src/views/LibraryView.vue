@@ -8,6 +8,7 @@ import Pager from '@theme/components/Pager.vue';
 import GifImage from '../components/GifImage.vue';
 import PageHeader from '@theme/components/PageHeader.vue';
 import StarButton from '@theme/components/StarButton.vue';
+import WasmCard from '../components/WasmCard.vue';
 
 const items = ref([]);
 const total = ref(0);
@@ -121,6 +122,83 @@ function onDrop(e) {
     if (full.value) return;
     upload(e.dataTransfer.files[0]);
 }
+
+// ---------- WASM adapters ----------
+// Note: /me does not expose a wasmQuota field yet (Task 3 didn't add it),
+// so no quota chip denominator here - just the current count.
+const wasmItems = ref([]);
+const wasmTotal = ref(0);
+const wasmPage = ref(1);
+const wasmLoading = ref(true);
+const wasmError = ref('');
+const wasmNotice = ref('');
+
+async function loadWasm(p = wasmPage.value) {
+    wasmError.value = '';
+    wasmLoading.value = true;
+    try {
+        const res = await api(`/me/wasm-adapters?page=${p}&pageSize=${PAGE_SIZE}`);
+        const data = await res.json();
+        if (!data.items.length && p > 1) return loadWasm(p - 1);
+        wasmItems.value = data.items;
+        wasmTotal.value = data.total;
+        wasmPage.value = p;
+    } catch (err) {
+        wasmError.value = errMsg(err);
+    } finally {
+        wasmLoading.value = false;
+    }
+}
+
+onMounted(() => loadWasm(1));
+
+async function runWasm(fn, okMsg) {
+    wasmError.value = '';
+    wasmNotice.value = '';
+    try {
+        await fn();
+        if (okMsg) wasmNotice.value = okMsg;
+        await loadWasm();
+    } catch (err) {
+        wasmError.value = errMsg(err);
+    }
+}
+
+function shareWasm(w) {
+    runWasm(() => api(`/me/wasm-adapters/${w.id}/share`, { method: 'POST' }), 'Đã chia sẻ công khai');
+}
+function unshareWasm(w) {
+    runWasm(() => api(`/me/wasm-adapters/${w.id}/unshare`, { method: 'POST' }), 'Đã gỡ chia sẻ');
+}
+async function removeWasm(w) {
+    if (!(await confirmDialog('Xóa adapter này khỏi thư viện?', { confirmText: 'Xóa' }))) return;
+    runWasm(() => api(`/me/wasm-adapters/${w.id}`, { method: 'DELETE' }), 'Đã xóa adapter');
+}
+
+const wasmFileInput = ref(null);
+const wasmUploading = ref(false);
+const wasmDragOver = ref(false);
+
+function pickWasmFile() { wasmFileInput.value?.click(); }
+
+async function uploadWasm(file) {
+    if (!file) return;
+    if (!/\.wasm$/i.test(file.name)) {
+        wasmError.value = 'Chỉ nhận file .wasm';
+        return;
+    }
+    wasmUploading.value = true;
+    const form = new FormData();
+    form.append('wasm', file);
+    await runWasm(() => api('/me/wasm-adapters', { method: 'POST', body: form }), 'Đã tải lên ' + file.name);
+    wasmUploading.value = false;
+    if (wasmFileInput.value) wasmFileInput.value.value = '';
+}
+
+function onWasmDrop(e) {
+    wasmDragOver.value = false;
+    uploadWasm(e.dataTransfer.files[0]);
+}
 </script>
 
 <template>
@@ -197,5 +275,41 @@ function onDrop(e) {
     </div>
 
     <Pager :page="page" :total="total" @change="load"/>
+
+    <PageHeader icon="box" title="Adapter WASM của tôi"
+      subtitle="Mỗi adapter có thể bật/tắt chia sẻ công khai riêng.">
+      <div class="quota-chip">
+        <span class="text-2xl font-extrabold">{{ wasmTotal }}</span>
+        <span class="text-base-content/60">module</span>
+      </div>
+    </PageHeader>
+
+    <div class="dropzone" :class="{ 'is-over': wasmDragOver }"
+      @click="pickWasmFile" @dragover.prevent="wasmDragOver = true" @dragleave="wasmDragOver = false" @drop.prevent="onWasmDrop">
+      <input ref="wasmFileInput" type="file" accept=".wasm" class="hidden" @change="uploadWasm($event.target.files[0])"/>
+      <span v-if="wasmUploading" class="loading loading-spinner"></span>
+      <Icon v-else name="upload" :size="28" class="text-primary"/>
+      <div>
+        <p class="font-bold">{{ wasmUploading ? 'Đang tải lên...' : 'Kéo thả file .wasm vào đây' }}</p>
+        <p class="text-xs text-base-content/60">hoặc bấm để chọn file từ máy</p>
+      </div>
+    </div>
+
+    <div v-if="wasmError" class="alert alert-error text-sm py-2">{{ wasmError }}</div>
+    <div v-else-if="wasmNotice" class="alert alert-success text-sm py-2">{{ wasmNotice }}</div>
+
+    <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+    <div v-else-if="!wasmItems.length" class="empty-state">
+      <Icon name="box" :size="40" class="opacity-40"/>
+      <p>Chưa có adapter WASM nào. Tải lên module đầu tiên ở khung phía trên.</p>
+    </div>
+
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+      <WasmCard v-for="w in wasmItems" :key="w.id" :item="w" mine
+        @share="shareWasm(w)" @unshare="unshareWasm(w)" @remove="removeWasm(w)"/>
+    </div>
+
+    <Pager :page="wasmPage" :total="wasmTotal" @change="loadWasm"/>
   </div>
 </template>
