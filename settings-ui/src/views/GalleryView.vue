@@ -7,7 +7,7 @@ import StarButton from '@theme/components/StarButton.vue';
 import { confirmDialog } from '@theme/modal.js';
 import GifCanvas from '../components/GifCanvas.vue';
 import { t } from '../i18n.js';
-import { serverApi, cachedGif, pullToWidget, fmtDate, tagList, PAGE_SIZE } from '../account.js';
+import { serverApi, cachedGif, pullToWidget, pullWasmToLocal, fmtDate, tagList, PAGE_SIZE } from '../account.js';
 import { toast, toastError } from '../toast.js';
 
 const q = ref('');
@@ -74,6 +74,68 @@ async function use(e, target = 'normal') {
         if (err.message !== '401') toastError(err);
     }
 }
+
+// ---------- public WASM gallery (independent state from the GIF section above) ----------
+const wasmQ = ref('');
+const wasmSort = ref('new'); // 'new' | 'stars'
+const wasmItems = ref([]);
+const wasmTotal = ref(0);
+const wasmPage = ref(1);
+const wasmLoading = ref(true);
+
+let wasmSeq = 0;
+async function loadWasmGallery(p = wasmPage.value) {
+    const mine = ++wasmSeq;
+    const params = new URLSearchParams({ page: p, pageSize: PAGE_SIZE });
+    if (wasmQ.value.trim()) params.set('q', wasmQ.value.trim());
+    if (wasmSort.value === 'stars') params.set('sort', 'stars');
+    try {
+        const res = await serverApi('/public/wasm?' + params.toString());
+        const data = await res.json();
+        if (mine !== wasmSeq) return;
+        wasmItems.value = data.items;
+        wasmTotal.value = data.total;
+        wasmPage.value = p;
+    } catch (err) {
+        if (mine === wasmSeq && err.message !== '401') toastError(err);
+    } finally {
+        if (mine === wasmSeq) wasmLoading.value = false;
+    }
+}
+
+let wasmDebounce;
+watch(wasmQ, () => {
+    clearTimeout(wasmDebounce);
+    wasmDebounce = setTimeout(() => loadWasmGallery(1), 250);
+});
+watch(wasmSort, () => loadWasmGallery(1));
+onMounted(() => loadWasmGallery(1));
+
+const wasmStarBusy = ref({});
+async function toggleWasmStar(e) {
+    if (wasmStarBusy.value[e.slug]) return;
+    wasmStarBusy.value[e.slug] = true;
+    try {
+        const res = await serverApi(`/public/wasm/${e.slug}/star`, { method: e.starred ? 'DELETE' : 'POST' });
+        const data = await res.json();
+        e.stars = data.stars;
+        e.starred = data.starred;
+    } catch (err) {
+        if (err.message !== '401') toastError(err);
+    } finally {
+        wasmStarBusy.value[e.slug] = false;
+    }
+}
+
+async function useWasm(e) {
+    if (!(await confirmDialog(t('confirmWasmPull'), { confirmText: t('wasmUseBtn'), cancelText: t('modalCancel') }))) return;
+    try {
+        await pullWasmToLocal('/public/wasm/' + e.slug);
+        toast(t('toastWasmImported'), 'success');
+    } catch (err) {
+        if (err.message !== '401') toastError(err);
+    }
+}
 </script>
 
 <template>
@@ -126,5 +188,50 @@ async function use(e, target = 'normal') {
 
     <Pager :page="page" :total="total" :page-size="PAGE_SIZE" :prev-label="t('pagerPrev')" :next-label="t('pagerNext')"
       :format-label="(p, n) => t('pagerLabel', { page: p, total: n })" @change="load"/>
+
+    <!-- Public WASM gallery: own search/sort/pager, independent of the GIF section above -->
+    <PageHeader icon="box" :title="t('adapterLabel')" :subtitle="t('wasmGallerySubtitle')"/>
+
+    <div class="flex gap-3 flex-wrap">
+      <label class="input input-bordered input-sm flex items-center gap-2 flex-1 min-w-[200px]">
+        <Icon name="search" class="opacity-50"/>
+        <input v-model="wasmQ" type="text" :placeholder="t('searchPlaceholder')" class="grow bg-transparent"/>
+      </label>
+      <select v-model="wasmSort" class="select select-bordered select-sm" :title="t('sortLabel')">
+        <option value="new">{{ t('sortNew') }}</option>
+        <option value="stars">{{ t('sortStars') }}</option>
+      </select>
+    </div>
+
+    <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+    <div v-else-if="!wasmItems.length" class="empty-state">
+      <Icon name="box" :size="40" class="opacity-40"/>
+      <p>{{ wasmQ ? t('galleryNoMatch') : t('wasmGalleryEmpty') }}</p>
+    </div>
+
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
+      <div v-for="w in wasmItems" :key="w.slug" class="card bg-base-100 gif-card">
+        <div class="card-body p-4 gap-3">
+          <div class="relative flex items-start justify-between gap-2">
+            <span></span>
+            <StarButton :starred="w.starred" :count="w.stars || 0" :busy="!!wasmStarBusy[w.slug]"
+              :title="w.starred ? t('unstarTitle') : t('starTitle')" @toggle="toggleWasmStar(w)"/>
+          </div>
+          <div class="min-w-0">
+            <p class="font-bold truncate">{{ w.name }}</p>
+            <p class="text-xs text-base-content/60 truncate">{{ t('wasmAuthorVersion', { author: w.author, version: w.version }) }}</p>
+            <p v-if="w.description" class="text-xs text-base-content/50 truncate">{{ w.description }}</p>
+            <p v-if="w.tags" class="text-xs text-secondary truncate">{{ tagList(w.tags) }}</p>
+            <p class="text-xs text-base-content/60 truncate">{{ t('by') }} {{ w.username }}</p>
+            <p class="text-[10px] text-base-content/40">{{ fmtDate(w.updatedAt) }}</p>
+          </div>
+          <button class="btn btn-primary btn-sm gap-1" @click="useWasm(w)"><Icon name="download"/> {{ t('wasmUseBtn') }}</button>
+        </div>
+      </div>
+    </div>
+
+    <Pager :page="wasmPage" :total="wasmTotal" :page-size="PAGE_SIZE" :prev-label="t('pagerPrev')" :next-label="t('pagerNext')"
+      :format-label="(p, n) => t('pagerLabel', { page: p, total: n })" @change="loadWasmGallery"/>
   </div>
 </template>
