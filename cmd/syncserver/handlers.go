@@ -525,6 +525,8 @@ func (s *server) dispatchAdminUsersSub(w http.ResponseWriter, r *http.Request, c
 		s.handleAdminDeleteUser(w, r, id)
 	case action == "quota" && r.Method == http.MethodPatch:
 		s.handleAdminSetQuota(w, r, id)
+	case action == "wasm-quota" && r.Method == http.MethodPatch:
+		s.handleAdminSetWasmQuota(w, r, id)
 	case action == "reset-password" && r.Method == http.MethodPost:
 		s.handleAdminResetPassword(w, r, callerID, id)
 	default:

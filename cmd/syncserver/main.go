@@ -153,9 +153,17 @@ func main() {
 	mux.HandleFunc("/public", s.withCORS(s.requireAuth(s.handlePublicList)))
 	mux.HandleFunc("/public/", s.withCORS(s.requireAuth(s.handlePublicItem)))
 
+	// Wasm adapter library: same shape as the GIF library above, but files
+	// live on disk (wasm_storage.go) keyed by path, not a DB blob.
+	mux.HandleFunc("/me/wasm-adapters", s.withCORS(s.dispatchMyWasmAdaptersRoot))
+	mux.HandleFunc("/me/wasm-adapters/", s.withCORS(s.requireAuth(s.dispatchMyWasmAdaptersSub)))
+	mux.HandleFunc("/public/wasm", s.withCORS(s.requireAuth(s.handlePublicWasmList)))
+	mux.HandleFunc("/public/wasm/", s.withCORS(s.requireAuth(s.handlePublicWasmItem)))
+
 	mux.HandleFunc("/admin/users", s.withCORS(s.requireAdmin(s.dispatchAdminUsersRoot)))
 	mux.HandleFunc("/admin/users/", s.withCORS(s.requireAdmin(s.dispatchAdminUsersSub)))
 	mux.HandleFunc("/admin/public/", s.withCORS(s.requireAdmin(s.handleAdminUnpublish)))
+	mux.HandleFunc("/admin/wasm/", s.withCORS(s.requireAdmin(s.handleAdminUnpublishWasm)))
 
 	// GIF toolkit: public (no requireAuth), each behind the shared
 	// concurrency+timeout middleware so a couple of heavy jobs can't tie up
@@ -186,6 +194,14 @@ func (s *server) dispatchMyGifsRoot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.requireAuth(s.handleListGifs)(w, r)
+}
+
+func (s *server) dispatchMyWasmAdaptersRoot(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost {
+		s.requireAuth(s.handleCreateWasmAdapter)(w, r)
+		return
+	}
+	s.requireAuth(s.handleListWasmAdapters)(w, r)
 }
 
 func (s *server) dispatchAdminUsersRoot(w http.ResponseWriter, r *http.Request, callerID int64) {
