@@ -6,6 +6,7 @@ import Pager from '@theme/components/Pager.vue';
 import GifImage from '../components/GifImage.vue';
 import PageHeader from '@theme/components/PageHeader.vue';
 import StarButton from '@theme/components/StarButton.vue';
+import WasmCard from '../components/WasmCard.vue';
 
 const q = ref('');
 const user = ref('');
@@ -64,6 +65,61 @@ async function toggleStar(e) {
         starBusy.value[e.slug] = false;
     }
 }
+
+// ---------- public WASM adapters ----------
+const wasmQ = ref('');
+const wasmSort = ref('new'); // 'new' | 'stars'
+const wasmItems = ref([]);
+const wasmTotal = ref(0);
+const wasmPage = ref(1);
+const wasmLoading = ref(true);
+const wasmError = ref('');
+
+let wasmSeq = 0;
+async function loadWasm(p = wasmPage.value) {
+    const mySeq = ++wasmSeq;
+    wasmError.value = '';
+    const params = new URLSearchParams({ page: p, pageSize: PAGE_SIZE });
+    if (wasmQ.value.trim()) params.set('q', wasmQ.value.trim());
+    if (wasmSort.value === 'stars') params.set('sort', 'stars');
+    try {
+        const res = await api('/public/wasm?' + params.toString());
+        const data = await res.json();
+        if (mySeq !== wasmSeq) return;
+        wasmItems.value = data.items;
+        wasmTotal.value = data.total;
+        wasmPage.value = p;
+    } catch (err) {
+        if (mySeq === wasmSeq) wasmError.value = errMsg(err);
+    } finally {
+        if (mySeq === wasmSeq) wasmLoading.value = false;
+    }
+}
+
+let wasmDebounce;
+watch(wasmQ, () => {
+    clearTimeout(wasmDebounce);
+    wasmDebounce = setTimeout(() => loadWasm(1), 250);
+});
+watch(wasmSort, () => loadWasm(1));
+onMounted(() => loadWasm(1));
+
+const wasmStarBusy = ref({});
+async function toggleWasmStar(w) {
+    if (wasmStarBusy.value[w.slug]) return;
+    wasmStarBusy.value[w.slug] = true;
+    wasmError.value = '';
+    try {
+        const res = await api(`/public/wasm/${w.slug}/star`, { method: w.starred ? 'DELETE' : 'POST' });
+        const data = await res.json();
+        w.stars = data.stars;
+        w.starred = data.starred;
+    } catch (err) {
+        wasmError.value = errMsg(err);
+    } finally {
+        wasmStarBusy.value[w.slug] = false;
+    }
+}
 </script>
 
 <template>
@@ -112,5 +168,33 @@ async function toggleStar(e) {
     </div>
 
     <Pager :page="page" :total="total" @change="load"/>
+
+    <PageHeader icon="box" title="Adapter WASM" subtitle="Module mọi người đã chia sẻ công khai."/>
+
+    <div class="flex gap-3 flex-wrap">
+      <label class="input input-bordered input-sm flex items-center gap-2 flex-1 min-w-[200px]">
+        <Icon name="search" class="opacity-50"/>
+        <input v-model="wasmQ" type="text" placeholder="Tìm theo tên hoặc tag..." class="grow bg-transparent"/>
+      </label>
+      <select v-model="wasmSort" class="select select-bordered select-sm" title="Sắp xếp">
+        <option value="new">Mới nhất</option>
+        <option value="stars">Nhiều star nhất</option>
+      </select>
+    </div>
+
+    <div v-if="wasmError" class="alert alert-error text-sm py-2">{{ wasmError }}</div>
+
+    <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+    <div v-else-if="!wasmItems.length" class="empty-state">
+      <Icon name="box" :size="40" class="opacity-40"/>
+      <p>{{ wasmQ ? 'Không tìm thấy adapter nào khớp.' : 'Chưa có adapter WASM nào được chia sẻ công khai.' }}</p>
+    </div>
+
+    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-4">
+      <WasmCard v-for="w in wasmItems" :key="w.slug" :item="w" :mine="false" :busy="!!wasmStarBusy[w.slug]" @star="toggleWasmStar(w)"/>
+    </div>
+
+    <Pager :page="wasmPage" :total="wasmTotal" @change="loadWasm"/>
   </div>
 </template>

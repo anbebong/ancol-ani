@@ -136,6 +136,18 @@ export async function pullToWidget(path, target = 'normal') {
     if (!up.ok) throw new Error(await up.text());
 }
 
+// Copies a server WASM adapter into the local app's text-adapter slot via
+// the app's existing local upload endpoint - same shape as pullToWidget,
+// but targeting /text-adapter instead of /gif/gif-hover. Does not touch
+// "Tự động" mode; the user enables that from WidgetView like a hand import.
+export async function pullWasmToLocal(path) {
+    const res = await serverApi(path);
+    const form = new FormData();
+    form.append('wasm', await res.blob(), 'synced.wasm');
+    const up = await fetch('/text-adapter', { method: 'POST', body: form });
+    if (!up.ok) throw new Error(await up.text());
+}
+
 export function fmtDate(s) {
     return new Date(s.replace(' ', 'T') + 'Z').toLocaleString();
 }

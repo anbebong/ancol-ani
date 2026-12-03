@@ -101,6 +101,15 @@ wails build -s        # -s = skip frontend build
 | GET/POST | `/admin/users` | admin | list; tạo user mới `{username}` → `{id, username, tempPassword}` (mật khẩu luôn tự sinh, không nhận mật khẩu tự chọn; hoạt động cả khi `allowRegister` đang tắt) |
 | GET/DELETE/PATCH | `/admin/users/{id}...` | admin | xoá user, sửa quota |
 | DELETE | `/admin/public/{slug}` | admin | gỡ public bất kỳ |
+| GET/POST | `/me/wasm-adapters` | có | list / upload module `.wasm` mới (validate bằng wazero, xem mục 11; 409 nếu đầy quota) |
+| DELETE | `/me/wasm-adapters/{id}` | có | xoá 1 slot (và file `.wasm` trên disk) |
+| GET | `/me/wasm-adapters/{id}/file` | có | blob `.wasm`, scoped theo owner |
+| POST | `/me/wasm-adapters/{id}/share` \| `/unshare` | có | chia sẻ công khai / gỡ chia sẻ (giống GIF nhưng cho adapter) |
+| GET | `/public/wasm?q=&sort=` | có (cần đăng nhập) | tìm theo tên/mô tả/tag (`q`); `sort=stars` = nhiều star nhất trước (mặc định mới nhất) |
+| GET | `/public/wasm/{slug}` | có | blob `.wasm` công khai |
+| POST/DELETE | `/public/wasm/{slug}/star` | có | star / bỏ star, trả `{stars, starred}` (bảng `wasm_stars`) |
+| PATCH | `/admin/users/{id}/wasm-quota` | admin | sửa quota adapter WASM |
+| DELETE | `/admin/wasm/{slug}` | admin | gỡ public bất kỳ adapter WASM |
 
 Admin đầu tiên set bằng CLI: `syncserver.exe -make-admin <username>` (không có API tự nâng quyền). Sửa quota không cần admin: `syncserver.exe -set-quota <username>=<N>` (0–50). Sửa mật khẩu trực tiếp (bỏ qua giới hạn 6 ký tự của API công khai, dùng khi cần set mật khẩu test hoặc không đăng nhập được): `syncserver.exe -set-password <username>=<password>` (tự thu hồi mọi phiên của user đó). Cả ba sửa thẳng DB rồi thoát, chạy được khi server đang chạy.
 
@@ -181,7 +190,7 @@ Script build portal + syncserver `linux/arm64` (CGO tắt), bật maintenance mo
 | Tunnel ingress (cấu hình trên Cloudflare Dashboard) | `game.anbebong.io.vn` → `localhost:7879` (**Ancol-Ani**), `mothe.anbebong.io.vn` → `localhost:8080` (Ancha). Domain gốc `anbebong.io.vn` **không** đi qua tunnel này. |
 | Binary | `~/ancolani/ancolani-sync-arm64` (ghi đè mỗi lần deploy) |
 | Dữ liệu | `~/ancolani/data/ancol-ani.db`: **dữ liệu thật**, deploy không đụng tới. Không chép DB dev từ máy lên (có tài khoản test `demo/demo123`). |
-| Backup DB | **Trên máy dev**, không trên điện thoại: mỗi lần deploy, lúc server đã dừng, script kéo DB về `deploy/backup/ancol-ani-<YYYYmmdd-HHMMSS>.db` trong repo (git-ignored, đổi chỗ bằng biến `LOCAL_BACKUP_DIR`) và so sha256 hai đầu. Không tự xoá bản cũ. Backup lỗi thì script bật lại server cũ và dừng. Khôi phục: `~/maintenance-on.sh`, `scp` bản backup đè lên `~/ancolani/data/ancol-ani.db`, rồi `~/maintenance-off.sh`. |
+| Backup DB | **Trên máy dev**, không trên điện thoại: mỗi lần deploy, lúc server đã dừng, script kéo DB về `deploy/backup/ancol-ani-<YYYYmmdd-HHMMSS>.db` trong repo (git-ignored, đổi chỗ bằng biến `LOCAL_BACKUP_DIR`) và so sha256 hai đầu. Không tự xoá bản cũ. Backup lỗi thì script bật lại server cũ và dừng. Khôi phục: `~/maintenance-on.sh`, `scp` bản backup đè lên `~/ancolani/data/ancol-ani.db`, rồi `~/maintenance-off.sh`. **Gap đã biết:** script này chỉ kéo file DB (`ancol-ani.db`), không kéo `~/ancolani/data/wasm-adapters/` — file `.wasm` của adapter nằm trên disk (không phải blob trong DB, khác với GIF), nên hiện KHÔNG được backup. Phục hồi DB từ backup cũ sau khi file này đổi (user upload/xoá adapter) sẽ ra DB tham chiếu path không khớp file thật trên máy. Cần cập nhật `deploy/phone/deploy.sh` để backup thêm thư mục này (chưa làm trong lần sửa này). |
 | JWT secret | `~/ancolani/.jwt-secret` (chmod 600), sinh ngẫu nhiên ở lần deploy đầu, giữ nguyên về sau. Đổi file này là mọi người bị đăng xuất. |
 | Vòng lặp chạy | `~/run.sh` (nguồn: `deploy/phone/run.sh`): Ancol-Ani :7879 + Ancha :8080 + cloudflared, trong proot, tmux session `dinorace`. |
 | Log | `~/dinorace-tunnel.log` (gộp cả 3) |

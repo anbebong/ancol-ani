@@ -16,6 +16,7 @@ var (
 )
 
 const defaultGifQuota = 3
+const defaultWasmQuota = 3
 
 type User struct {
 	ID           int64  `db:"id"`
@@ -23,6 +24,7 @@ type User struct {
 	PasswordHash string `db:"password_hash"`
 	IsAdmin      bool   `db:"is_admin"`
 	GifQuota     int64  `db:"gif_quota"`
+	WasmQuota    int64  `db:"wasm_quota"`
 }
 
 type UserSummary struct {
@@ -58,6 +60,36 @@ type PublicEntry struct {
 	Starred   bool   `db:"starred" json:"starred"` // by the user asking
 }
 
+// WasmAdapterMeta is one wasm adapter slot's metadata (no file bytes - those
+// stay on disk, this is just the DB row).
+type WasmAdapterMeta struct {
+	ID          int64  `db:"id" json:"id"`
+	IsPublic    bool   `db:"is_public" json:"isPublic"`
+	Slug        string `db:"slug" json:"slug"`
+	Name        string `db:"name" json:"name"`
+	Description string `db:"description" json:"description"`
+	Author      string `db:"author" json:"author"`
+	Version     string `db:"version" json:"version"`
+	Tags        string `db:"tags" json:"tags"`
+	SizeBytes   int64  `db:"size_bytes" json:"sizeBytes"`
+	CreatedAt   string `db:"created_at" json:"createdAt"`
+	UpdatedAt   string `db:"updated_at" json:"updatedAt"`
+	Stars       int64  `db:"stars" json:"stars"`
+}
+
+type PublicWasmEntry struct {
+	Slug        string `db:"slug" json:"slug"`
+	Username    string `db:"username" json:"username"`
+	Name        string `db:"name" json:"name"`
+	Description string `db:"description" json:"description"`
+	Author      string `db:"author" json:"author"`
+	Version     string `db:"version" json:"version"`
+	Tags        string `db:"tags" json:"tags"`
+	UpdatedAt   string `db:"updated_at" json:"updatedAt"`
+	Stars       int64  `db:"stars" json:"stars"`
+	Starred     bool   `db:"starred" json:"starred"`
+}
+
 // Store wraps the DB connection. All queries use sqlx named-query syntax
 // so switching driver (sqlite -> postgres, ...) is a matter of changing
 // the connection string/driver name in config, not rewriting queries.
@@ -81,8 +113,8 @@ func OpenStore(driver, dsn string) (*Store, error) {
 
 func (s *Store) CreateUser(username, passwordHash string) (int64, error) {
 	res, err := s.db.NamedExec(
-		`INSERT INTO users (username, password_hash, gif_quota) VALUES (:username, :password_hash, :quota)`,
-		map[string]any{"username": username, "password_hash": passwordHash, "quota": defaultGifQuota},
+		`INSERT INTO users (username, password_hash, gif_quota, wasm_quota) VALUES (:username, :password_hash, :quota, :wasm_quota)`,
+		map[string]any{"username": username, "password_hash": passwordHash, "quota": defaultGifQuota, "wasm_quota": defaultWasmQuota},
 	)
 	if err != nil {
 		if isUniqueViolation(err) {
@@ -95,7 +127,7 @@ func (s *Store) CreateUser(username, passwordHash string) (int64, error) {
 
 func (s *Store) GetUserByUsername(username string) (*User, error) {
 	var u User
-	err := s.db.Get(&u, s.db.Rebind(`SELECT id, username, password_hash, is_admin, gif_quota FROM users WHERE username = ?`), username)
+	err := s.db.Get(&u, s.db.Rebind(`SELECT id, username, password_hash, is_admin, gif_quota, wasm_quota FROM users WHERE username = ?`), username)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -104,7 +136,7 @@ func (s *Store) GetUserByUsername(username string) (*User, error) {
 
 func (s *Store) GetUserByID(id int64) (*User, error) {
 	var u User
-	err := s.db.Get(&u, s.db.Rebind(`SELECT id, username, password_hash, is_admin, gif_quota FROM users WHERE id = ?`), id)
+	err := s.db.Get(&u, s.db.Rebind(`SELECT id, username, password_hash, is_admin, gif_quota, wasm_quota FROM users WHERE id = ?`), id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -123,35 +155,58 @@ func (s *Store) ListUsers() ([]UserSummary, error) {
 	return users, err
 }
 
-func (s *Store) DeleteUser(id int64) error {
+// DeleteUser removes a user and all data owned by or referencing them,
+// including wasm adapter files on disk - collected here (before the rows
+// naming them are deleted) and removed by the caller after a successful
+// commit, mirroring DeleteWasmAdapter's path-then-commit-then-file-delete
+// order. GIFs need no such step: their bytes live in the DB, not on disk.
+func (s *Store) DeleteUser(id int64) ([]string, error) {
 	tx, err := s.db.Beginx()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer tx.Rollback()
 
+	var wasmPaths []string
+	if err := tx.Select(&wasmPaths, tx.Rebind(`SELECT path FROM wasm_adapters WHERE user_id = ?`), id); err != nil {
+		return nil, err
+	}
+
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM share_history WHERE user_id = ?`), id); err != nil {
-		return err
+		return nil, err
 	}
 	// stars this user gave, and stars on this user's GIFs
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM gif_stars WHERE user_id = ? OR gif_id IN (SELECT id FROM gifs WHERE user_id = ?)`), id, id); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM gifs WHERE user_id = ?`), id); err != nil {
-		return err
+		return nil, err
+	}
+	// stars this user gave, and stars on this user's wasm adapters
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_stars WHERE user_id = ? OR adapter_id IN (SELECT id FROM wasm_adapters WHERE user_id = ?)`), id, id); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_share_history WHERE adapter_id IN (SELECT id FROM wasm_adapters WHERE user_id = ?)`), id); err != nil {
+		return nil, err
+	}
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_adapters WHERE user_id = ?`), id); err != nil {
+		return nil, err
 	}
 	if _, err := tx.Exec(tx.Rebind(`DELETE FROM sessions WHERE user_id = ?`), id); err != nil {
-		return err
+		return nil, err
 	}
 	res, err := tx.Exec(tx.Rebind(`DELETE FROM users WHERE id = ?`), id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	n, _ := res.RowsAffected()
 	if n == 0 {
-		return ErrNotFound
+		return nil, ErrNotFound
 	}
-	return tx.Commit()
+	if err := tx.Commit(); err != nil {
+		return nil, err
+	}
+	return wasmPaths, nil
 }
 
 func (s *Store) SetAdmin(username string, isAdmin bool) error {
@@ -185,6 +240,35 @@ func (s *Store) SetGifQuota(userID int64, quota int64) error {
 // take down any user's public GIF.
 func (s *Store) AdminUnpublish(slug string) error {
 	res, err := s.db.Exec(s.db.Rebind(`UPDATE gifs SET is_public = 0, slug = NULL WHERE slug = ?`), slug)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// SetWasmQuota is an admin-only action: the per-user wasm adapter slot
+// limit is itself a piece of user information admins can view/edit.
+func (s *Store) SetWasmQuota(userID int64, quota int64) error {
+	res, err := s.db.Exec(s.db.Rebind(`UPDATE users SET wasm_quota = ? WHERE id = ?`), quota, userID)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// AdminUnpublishWasm removes public sharing from whichever wasm adapter
+// owns slug - unlike UnshareWasmAdapter (which also checks ownership), this
+// lets an admin take down any user's public adapter.
+func (s *Store) AdminUnpublishWasm(slug string) error {
+	res, err := s.db.Exec(s.db.Rebind(`UPDATE wasm_adapters SET is_public = 0, slug = NULL WHERE slug = ?`), slug)
 	if err != nil {
 		return err
 	}
@@ -501,6 +585,252 @@ func (s *Store) ListPublic(viewerID int64, limit, offset int, q, user, sort stri
 
 	var total int64
 	countQuery := `SELECT COUNT(*) FROM gifs g JOIN users u ON u.id = g.user_id ` + where
+	err := s.db.Get(&total, s.db.Rebind(countQuery), args...)
+	return entries, total, err
+}
+
+// CreateWasmAdapter adds a new wasm adapter slot for userID, enforcing the
+// user's quota. name/description/author/version are read out of info (
+// already validated by the caller) and stored as a snapshot at upload time -
+// they are never updated on re-list. Returns the new adapter's id.
+func (s *Store) CreateWasmAdapter(userID int64, path string, sizeBytes int64, info map[string]any) (int64, error) {
+	user, err := s.GetUserByID(userID)
+	if err != nil {
+		return 0, err
+	}
+
+	var count int64
+	if err := s.db.Get(&count, s.db.Rebind(`SELECT COUNT(*) FROM wasm_adapters WHERE user_id = ?`), userID); err != nil {
+		return 0, err
+	}
+	if count >= user.WasmQuota {
+		return 0, ErrQuota
+	}
+
+	res, err := s.db.NamedExec(`
+		INSERT INTO wasm_adapters (user_id, path, size_bytes, name, description, author, version)
+		VALUES (:user_id, :path, :size_bytes, :name, :description, :author, :version)
+	`, map[string]any{
+		"user_id":     userID,
+		"path":        path,
+		"size_bytes":  sizeBytes,
+		"name":        info["name"],
+		"description": info["description"],
+		"author":      info["author"],
+		"version":     info["version"],
+	})
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
+}
+
+// ListWasmAdapters returns one page of a user's wasm adapter library
+// (newest last) plus the total count so the UI can render a page X/Y
+// indicator.
+func (s *Store) ListWasmAdapters(userID int64, limit, offset int) ([]WasmAdapterMeta, int64, error) {
+	adapters := []WasmAdapterMeta{}
+	err := s.db.Select(&adapters, s.db.Rebind(`
+		SELECT id, is_public, COALESCE(slug, '') AS slug,
+		       COALESCE(name, '') AS name, COALESCE(description, '') AS description,
+		       COALESCE(author, '') AS author, COALESCE(version, '') AS version,
+		       COALESCE(tags, '') AS tags, size_bytes,
+		       created_at, updated_at,
+		       (SELECT COUNT(*) FROM wasm_stars st WHERE st.adapter_id = wasm_adapters.id) AS stars
+		FROM wasm_adapters WHERE user_id = ? ORDER BY created_at ASC
+		LIMIT ? OFFSET ?
+	`), userID, limit, offset)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	var total int64
+	err = s.db.Get(&total, s.db.Rebind(`SELECT COUNT(*) FROM wasm_adapters WHERE user_id = ?`), userID)
+	return adapters, total, err
+}
+
+// GetWasmAdapterPath returns one adapter's file path, scoped to its owner.
+func (s *Store) GetWasmAdapterPath(userID, id int64) (string, error) {
+	var path string
+	err := s.db.Get(&path, s.db.Rebind(`SELECT path FROM wasm_adapters WHERE id = ? AND user_id = ?`), id, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return path, err
+}
+
+// DeleteWasmAdapter removes an adapter slot the caller owns, returning its
+// file path so the caller can delete the file after the transaction
+// commits (never before).
+func (s *Store) DeleteWasmAdapter(userID, id int64) (string, error) {
+	tx, err := s.db.Beginx()
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback()
+
+	var path string
+	err = tx.Get(&path, tx.Rebind(`SELECT path FROM wasm_adapters WHERE id = ? AND user_id = ?`), id, userID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	if err != nil {
+		return "", err
+	}
+
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_share_history WHERE adapter_id = ?`), id); err != nil {
+		return "", err
+	}
+	if _, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_stars WHERE adapter_id IN (SELECT id FROM wasm_adapters WHERE id = ? AND user_id = ?)`), id, userID); err != nil {
+		return "", err
+	}
+	res, err := tx.Exec(tx.Rebind(`DELETE FROM wasm_adapters WHERE id = ? AND user_id = ?`), id, userID)
+	if err != nil {
+		return "", err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return "", ErrNotFound
+	}
+
+	return path, tx.Commit()
+}
+
+// ShareWasmAdapter publishes one adapter slot under a random slug.
+// name/description/author/version come from upload-time info(), not from
+// the share call - only tags are settable here, same as GIFs, since info()
+// has no concept of tags. Ownership is enforced by the user_id match in
+// the WHERE clause.
+func (s *Store) ShareWasmAdapter(userID, id int64, slug, tags string) error {
+	res, err := s.db.Exec(s.db.Rebind(`
+		UPDATE wasm_adapters SET is_public = 1, slug = ?, tags = ?, updated_at = `+now(s.driver)+`
+		WHERE id = ? AND user_id = ?
+	`), slug, tags, id, userID)
+	if err != nil {
+		if isUniqueViolation(err) {
+			return ErrDuplicate
+		}
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return s.logWasmShare(userID, id, slug)
+}
+
+func (s *Store) UnshareWasmAdapter(userID, id int64) error {
+	res, err := s.db.Exec(s.db.Rebind(`
+		UPDATE wasm_adapters SET is_public = 0, slug = NULL, updated_at = `+now(s.driver)+`
+		WHERE id = ? AND user_id = ?
+	`), id, userID)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		return ErrNotFound
+	}
+	return s.logWasmUnshare(id)
+}
+
+func (s *Store) logWasmShare(userID, id int64, slug string) error {
+	_, err := s.db.NamedExec(
+		`INSERT INTO wasm_share_history (user_id, adapter_id, slug) VALUES (:user_id, :adapter_id, :slug)`,
+		map[string]any{"user_id": userID, "adapter_id": id, "slug": slug},
+	)
+	return err
+}
+
+// logWasmUnshare closes out the most recent still-active share period for
+// this specific adapter slot.
+func (s *Store) logWasmUnshare(id int64) error {
+	_, err := s.db.NamedExec(`
+		UPDATE wasm_share_history SET unshared_at = `+now(s.driver)+`
+		WHERE id = (
+			SELECT id FROM wasm_share_history
+			WHERE adapter_id = :adapter_id AND unshared_at IS NULL
+			ORDER BY id DESC LIMIT 1
+		)
+	`, map[string]any{"adapter_id": id})
+	return err
+}
+
+// SetWasmStar stars (on=true) or unstars a public wasm adapter for userID
+// and returns the adapter's star count and whether userID now stars it.
+// Starring twice or unstarring something not starred is a no-op.
+// ErrNotFound when no public adapter has that slug.
+func (s *Store) SetWasmStar(userID int64, slug string, on bool) (stars int64, starred bool, err error) {
+	var id int64
+	err = s.db.Get(&id, s.db.Rebind(`SELECT id FROM wasm_adapters WHERE slug = ? AND is_public = 1`), slug)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false, ErrNotFound
+	}
+	if err != nil {
+		return 0, false, err
+	}
+
+	if on {
+		_, err = s.db.Exec(s.db.Rebind(`INSERT INTO wasm_stars (user_id, adapter_id) VALUES (?, ?) ON CONFLICT DO NOTHING`), userID, id)
+	} else {
+		_, err = s.db.Exec(s.db.Rebind(`DELETE FROM wasm_stars WHERE user_id = ? AND adapter_id = ?`), userID, id)
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	if err = s.db.Get(&stars, s.db.Rebind(`SELECT COUNT(*) FROM wasm_stars WHERE adapter_id = ?`), id); err != nil {
+		return 0, false, err
+	}
+	return stars, on, nil
+}
+
+// GetPublicWasmPath returns a public adapter's file path by slug.
+func (s *Store) GetPublicWasmPath(slug string) (string, error) {
+	var path string
+	err := s.db.Get(&path, s.db.Rebind(`SELECT path FROM wasm_adapters WHERE slug = ? AND is_public = 1`), slug)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", ErrNotFound
+	}
+	return path, err
+}
+
+// ListPublicWasm lists one page of public wasm adapters, newest first,
+// optionally filtered by a free-text search over name/description/tags
+// (q). Returns the page plus the total count matching the same filter (for
+// a page X/Y indicator).
+func (s *Store) ListPublicWasm(viewerID int64, limit, offset int, q, sort string) ([]PublicWasmEntry, int64, error) {
+	where := `WHERE a.is_public = 1`
+	args := []any{}
+	if q != "" {
+		where += ` AND (a.name LIKE ? OR a.description LIKE ? OR a.tags LIKE ?)`
+		like := "%" + q + "%"
+		args = append(args, like, like, like)
+	}
+
+	order := `a.updated_at DESC`
+	if sort == "stars" {
+		order = `stars DESC, a.updated_at DESC`
+	}
+
+	entries := []PublicWasmEntry{}
+	listQuery := `
+		SELECT a.slug, u.username, COALESCE(a.name, '') AS name, COALESCE(a.description, '') AS description,
+		       COALESCE(a.author, '') AS author, COALESCE(a.version, '') AS version,
+		       COALESCE(a.tags, '') AS tags, a.updated_at,
+		       (SELECT COUNT(*) FROM wasm_stars st WHERE st.adapter_id = a.id) AS stars,
+		       EXISTS (SELECT 1 FROM wasm_stars st WHERE st.adapter_id = a.id AND st.user_id = ?) AS starred
+		FROM wasm_adapters a JOIN users u ON u.id = a.user_id
+		` + where + `
+		ORDER BY ` + order + ` LIMIT ? OFFSET ?
+	`
+	// viewerID's placeholder comes first (it's in the SELECT list)
+	listArgs := append(append([]any{viewerID}, args...), limit, offset)
+	if err := s.db.Select(&entries, s.db.Rebind(listQuery), listArgs...); err != nil {
+		return nil, 0, err
+	}
+
+	var total int64
+	countQuery := `SELECT COUNT(*) FROM wasm_adapters a JOIN users u ON u.id = a.user_id ` + where
 	err := s.db.Get(&total, s.db.Rebind(countQuery), args...)
 	return entries, total, err
 }
