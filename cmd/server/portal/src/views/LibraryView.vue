@@ -84,18 +84,6 @@ async function remove(g) {
     }, 'Đã xóa GIF');
 }
 
-function publicURL(g) {
-    return `${location.origin}/public/${g.slug}`;
-}
-async function copyLink(g) {
-    try {
-        await navigator.clipboard.writeText(publicURL(g));
-        notice.value = 'Đã copy link';
-    } catch (_) {
-        error.value = 'Không copy được, hãy copy thủ công: ' + publicURL(g);
-    }
-}
-
 // ---------- upload ----------
 const fileInput = ref(null);
 const uploading = ref(false);
@@ -208,116 +196,118 @@ function onWasmDrop(e) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <PageHeader icon="images" title="Thư viện của tôi"
-      subtitle="Mỗi GIF có thể bật/tắt chia sẻ công khai riêng. Thiết bị đăng nhập cùng tài khoản sẽ chọn 1 GIF ở đây để đồng bộ.">
-      <div class="quota-chip" :class="{ 'is-full': full }">
-        <span class="text-2xl font-extrabold">{{ total }}</span>
-        <span class="text-base-content/60">/ {{ quota ?? '–' }} GIF</span>
-      </div>
-    </PageHeader>
-
-    <!-- Upload dropzone -->
-    <div v-if="!full" class="dropzone" :class="{ 'is-over': dragOver }"
-      @click="pickFile" @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
-      <input ref="fileInput" type="file" accept=".gif,image/gif" class="hidden" @change="upload($event.target.files[0])"/>
-      <span v-if="uploading" class="loading loading-spinner"></span>
-      <Icon v-else name="upload" :size="28" class="text-primary"/>
-      <div>
-        <p class="font-bold">{{ uploading ? 'Đang tải lên...' : 'Kéo thả file GIF vào đây' }}</p>
-        <p class="text-xs text-base-content/60">hoặc bấm để chọn file từ máy</p>
-      </div>
-    </div>
-    <div v-else class="alert alert-warning text-sm">
-      Đã đạt số lượng GIF tối đa ({{ quota }}). Xóa bớt 1 GIF để thêm cái mới.
-    </div>
-
-    <div v-if="error" class="alert alert-error text-sm py-2">{{ error }}</div>
-    <div v-else-if="notice" class="alert alert-success text-sm py-2">{{ notice }}</div>
-
-    <div v-if="loading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
-
-    <div v-else-if="!items.length" class="empty-state">
-      <Icon name="image" :size="40" class="opacity-40"/>
-      <p>Chưa có GIF nào. Tải lên GIF đầu tiên ở khung phía trên.</p>
-    </div>
-
-    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-      <div v-for="g in items" :key="g.id" class="card bg-base-100 gif-card">
-        <div class="card-body p-4 gap-3">
-          <div class="relative flex justify-center">
-            <GifImage :cache-key="'me:' + g.id" :path="`/me/gifs/${g.id}/image`" size="w-full h-36"/>
-            <span class="badge badge-sm absolute top-2 left-2" :class="g.isPublic ? 'badge-success' : 'badge-neutral'">
-              {{ g.isPublic ? 'công khai' : 'riêng tư' }}
-            </span>
-            <StarButton v-if="g.isPublic" readonly class="star-overlay" :count="g.stars || 0" title="Số người đã star GIF này"/>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- GIF -->
+      <div class="flex flex-col gap-6">
+        <PageHeader icon="images" title="GIF của tôi" compact>
+          <div class="quota-chip quota-chip-sm" :class="{ 'is-full': full }">
+            <span class="text-2xl font-extrabold">{{ total }}</span>
+            <span class="text-base-content/60">/ {{ quota ?? '–' }} GIF</span>
           </div>
+        </PageHeader>
 
-          <template v-if="g.isPublic">
-            <div class="min-w-0">
-              <p class="font-bold truncate">{{ g.name }}</p>
-              <p v-if="g.tags" class="text-xs text-base-content/60 truncate">{{ tagList(g.tags) }}</p>
-            </div>
-            <button type="button" class="link-box" :title="publicURL(g)" @click="copyLink(g)">
-              <Icon name="share-2" :size="12"/>
-              <span class="truncate">/public/{{ g.slug }}</span>
-            </button>
-            <div class="flex gap-2">
-              <button class="btn btn-warning btn-sm flex-1" @click="unshare(g)">Gỡ chia sẻ</button>
-              <button class="btn btn-error btn-sm btn-square" title="Xóa" @click="remove(g)"><Icon name="trash-2"/></button>
-            </div>
-          </template>
-
-          <template v-else>
-            <input v-model="draft(g.id).name" type="text" placeholder="Tên GIF (bắt buộc để chia sẻ)" class="input input-bordered input-sm w-full"/>
-            <input v-model="draft(g.id).tags" type="text" placeholder="Tag, phân tách bằng dấu phẩy" class="input input-bordered input-sm w-full"/>
-            <div class="flex gap-2">
-              <button class="btn btn-success btn-sm flex-1 gap-1" @click="share(g)"><Icon name="globe"/> Chia sẻ</button>
-              <button class="btn btn-error btn-sm btn-square" title="Xóa" @click="remove(g)"><Icon name="trash-2"/></button>
-            </div>
-          </template>
+        <!-- Upload dropzone -->
+        <div v-if="!full" class="dropzone" :class="{ 'is-over': dragOver }"
+          @click="pickFile" @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
+          <input ref="fileInput" type="file" accept=".gif,image/gif" class="hidden" @change="upload($event.target.files[0])"/>
+          <span v-if="uploading" class="loading loading-spinner"></span>
+          <Icon v-else name="upload" :size="28" class="text-primary"/>
+          <div>
+            <p class="font-bold">{{ uploading ? 'Đang tải lên...' : 'Kéo thả file GIF vào đây' }}</p>
+            <p class="text-xs text-base-content/60">hoặc bấm để chọn file từ máy</p>
+          </div>
         </div>
+        <div v-else class="alert alert-warning text-sm">
+          Đã đạt số lượng GIF tối đa ({{ quota }}). Xóa bớt 1 GIF để thêm cái mới.
+        </div>
+
+        <div v-if="error" class="alert alert-error text-sm py-2">{{ error }}</div>
+        <div v-else-if="notice" class="alert alert-success text-sm py-2">{{ notice }}</div>
+
+        <div v-if="loading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+        <div v-else-if="!items.length" class="empty-state">
+          <Icon name="image" :size="40" class="opacity-40"/>
+          <p>Chưa có GIF nào. Tải lên GIF đầu tiên ở khung phía trên.</p>
+        </div>
+
+        <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+          <div v-for="g in items" :key="g.id" class="card bg-base-100 gif-card">
+            <div class="card-body p-2.5 gap-2">
+              <div class="relative flex justify-center">
+                <GifImage :cache-key="'me:' + g.id" :path="`/me/gifs/${g.id}/image`" size="w-full h-20"/>
+                <span class="badge badge-xs absolute top-1 left-1" :class="g.isPublic ? 'badge-success' : 'badge-neutral'">
+                  {{ g.isPublic ? 'công khai' : 'riêng tư' }}
+                </span>
+                <StarButton v-if="g.isPublic" readonly class="star-overlay" :count="g.stars || 0" title="Số người đã star GIF này"/>
+              </div>
+
+              <template v-if="g.isPublic">
+                <div class="min-w-0">
+                  <p class="font-bold text-sm truncate">{{ g.name }}</p>
+                  <p v-if="g.tags" class="text-xs text-base-content/60 truncate">{{ tagList(g.tags) }}</p>
+                </div>
+                <div class="flex gap-1.5">
+                  <button class="btn btn-warning btn-xs flex-1" @click="unshare(g)">Gỡ chia sẻ</button>
+                  <button class="btn btn-error btn-xs btn-square" title="Xóa" @click="remove(g)"><Icon name="trash-2" :size="12"/></button>
+                </div>
+              </template>
+
+              <template v-else>
+                <input v-model="draft(g.id).name" type="text" placeholder="Tên GIF" class="input input-bordered input-xs w-full"/>
+                <input v-model="draft(g.id).tags" type="text" placeholder="Tag, phân tách dấu phẩy" class="input input-bordered input-xs w-full"/>
+                <div class="flex gap-1.5">
+                  <button class="btn btn-success btn-xs flex-1 gap-1" @click="share(g)"><Icon name="globe" :size="12"/> Chia sẻ</button>
+                  <button class="btn btn-error btn-xs btn-square" title="Xóa" @click="remove(g)"><Icon name="trash-2" :size="12"/></button>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <Pager :page="page" :total="total" @change="load"/>
+      </div>
+
+      <!-- WASM -->
+      <div class="flex flex-col gap-6">
+        <PageHeader icon="box" title="Adapter WASM của tôi" compact>
+          <div class="quota-chip quota-chip-sm" :class="{ 'is-full': wasmFull }">
+            <span class="text-2xl font-extrabold">{{ wasmTotal }}</span>
+            <span class="text-base-content/60">/ {{ wasmQuota ?? '–' }} module</span>
+          </div>
+        </PageHeader>
+
+        <div v-if="!wasmFull" class="dropzone" :class="{ 'is-over': wasmDragOver }"
+          @click="pickWasmFile" @dragover.prevent="wasmDragOver = true" @dragleave="wasmDragOver = false" @drop.prevent="onWasmDrop">
+          <input ref="wasmFileInput" type="file" accept=".wasm" class="hidden" @change="uploadWasm($event.target.files[0])"/>
+          <span v-if="wasmUploading" class="loading loading-spinner"></span>
+          <Icon v-else name="upload" :size="28" class="text-primary"/>
+          <div>
+            <p class="font-bold">{{ wasmUploading ? 'Đang tải lên...' : 'Kéo thả file .wasm vào đây' }}</p>
+            <p class="text-xs text-base-content/60">hoặc bấm để chọn file từ máy</p>
+          </div>
+        </div>
+        <div v-else class="alert alert-warning text-sm">
+          Đã đạt số lượng adapter WASM tối đa ({{ wasmQuota }}). Xóa bớt 1 adapter để thêm cái mới.
+        </div>
+
+        <div v-if="wasmError" class="alert alert-error text-sm py-2">{{ wasmError }}</div>
+        <div v-else-if="wasmNotice" class="alert alert-success text-sm py-2">{{ wasmNotice }}</div>
+
+        <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+        <div v-else-if="!wasmItems.length" class="empty-state">
+          <Icon name="box" :size="40" class="opacity-40"/>
+          <p>Chưa có adapter WASM nào. Tải lên module đầu tiên ở khung phía trên.</p>
+        </div>
+
+        <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+          <WasmCard v-for="w in wasmItems" :key="w.id" :item="w" mine
+            @share="(tags) => shareWasm(w, tags)" @unshare="unshareWasm(w)" @remove="removeWasm(w)"/>
+        </div>
+
+        <Pager :page="wasmPage" :total="wasmTotal" @change="loadWasm"/>
       </div>
     </div>
-
-    <Pager :page="page" :total="total" @change="load"/>
-
-    <PageHeader icon="box" title="Adapter WASM của tôi"
-      subtitle="Mỗi adapter có thể bật/tắt chia sẻ công khai riêng.">
-      <div class="quota-chip" :class="{ 'is-full': wasmFull }">
-        <span class="text-2xl font-extrabold">{{ wasmTotal }}</span>
-        <span class="text-base-content/60">/ {{ wasmQuota ?? '–' }} module</span>
-      </div>
-    </PageHeader>
-
-    <div v-if="!wasmFull" class="dropzone" :class="{ 'is-over': wasmDragOver }"
-      @click="pickWasmFile" @dragover.prevent="wasmDragOver = true" @dragleave="wasmDragOver = false" @drop.prevent="onWasmDrop">
-      <input ref="wasmFileInput" type="file" accept=".wasm" class="hidden" @change="uploadWasm($event.target.files[0])"/>
-      <span v-if="wasmUploading" class="loading loading-spinner"></span>
-      <Icon v-else name="upload" :size="28" class="text-primary"/>
-      <div>
-        <p class="font-bold">{{ wasmUploading ? 'Đang tải lên...' : 'Kéo thả file .wasm vào đây' }}</p>
-        <p class="text-xs text-base-content/60">hoặc bấm để chọn file từ máy</p>
-      </div>
-    </div>
-    <div v-else class="alert alert-warning text-sm">
-      Đã đạt số lượng adapter WASM tối đa ({{ wasmQuota }}). Xóa bớt 1 adapter để thêm cái mới.
-    </div>
-
-    <div v-if="wasmError" class="alert alert-error text-sm py-2">{{ wasmError }}</div>
-    <div v-else-if="wasmNotice" class="alert alert-success text-sm py-2">{{ wasmNotice }}</div>
-
-    <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
-
-    <div v-else-if="!wasmItems.length" class="empty-state">
-      <Icon name="box" :size="40" class="opacity-40"/>
-      <p>Chưa có adapter WASM nào. Tải lên module đầu tiên ở khung phía trên.</p>
-    </div>
-
-    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-      <WasmCard v-for="w in wasmItems" :key="w.id" :item="w" mine
-        @share="(tags) => shareWasm(w, tags)" @unshare="unshareWasm(w)" @remove="removeWasm(w)"/>
-    </div>
-
-    <Pager :page="wasmPage" :total="wasmTotal" @change="loadWasm"/>
   </div>
 </template>

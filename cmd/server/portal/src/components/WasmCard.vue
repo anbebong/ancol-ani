@@ -27,9 +27,9 @@ function download() {
 
 <template>
   <div class="card bg-base-100 gif-card">
-    <div class="card-body p-4 gap-3">
+    <div class="card-body p-2.5 gap-2">
       <div class="relative flex items-start justify-between gap-2">
-        <span v-if="mine" class="badge badge-sm" :class="item.isPublic ? 'badge-success' : 'badge-neutral'">
+        <span v-if="mine" class="badge badge-xs" :class="item.isPublic ? 'badge-success' : 'badge-neutral'">
           {{ item.isPublic ? 'công khai' : 'riêng tư' }}
         </span>
         <span v-else></span>
@@ -39,22 +39,23 @@ function download() {
       </div>
 
       <div class="min-w-0">
-        <p class="font-bold truncate">{{ item.name }}</p>
+        <p class="font-bold text-sm truncate">{{ item.name }}</p>
         <p v-if="item.description" class="text-xs text-base-content/60 truncate">{{ item.description }}</p>
         <p class="text-xs text-base-content/60 truncate">{{ item.author }} · v{{ item.version }}</p>
         <p v-if="item.tags" class="text-xs text-secondary truncate">{{ tagList(item.tags) }}</p>
+        <p v-if="!mine" class="text-xs text-base-content/60 truncate">bởi {{ item.username }}</p>
       </div>
 
-      <input v-if="mine && !item.isPublic" v-model="tagsInput" type="text" placeholder="Tag, phân tách bằng dấu phẩy" class="input input-bordered input-sm w-full"/>
+      <input v-if="mine && !item.isPublic" v-model="tagsInput" type="text" placeholder="Tag, phân tách dấu phẩy" class="input input-bordered input-xs w-full"/>
 
-      <button type="button" class="btn btn-ghost border-2 border-neutral btn-sm gap-1" title="Tải xuống" @click="download">
-        <Icon name="download" :size="14"/> Tải xuống
+      <button type="button" class="btn btn-ghost border-2 border-neutral btn-xs gap-1" title="Tải xuống" @click="download">
+        <Icon name="download" :size="12"/> Tải xuống
       </button>
 
-      <div v-if="mine" class="flex gap-2">
-        <button v-if="item.isPublic" class="btn btn-warning btn-sm flex-1" @click="emit('unshare')">Gỡ chia sẻ</button>
-        <button v-else class="btn btn-success btn-sm flex-1 gap-1" @click="emit('share', tagsInput)"><Icon name="globe"/> Chia sẻ</button>
-        <button class="btn btn-error btn-sm btn-square" title="Xóa" @click="emit('remove')"><Icon name="trash-2"/></button>
+      <div v-if="mine" class="flex gap-1.5">
+        <button v-if="item.isPublic" class="btn btn-warning btn-xs flex-1" @click="emit('unshare')">Gỡ chia sẻ</button>
+        <button v-else class="btn btn-success btn-xs flex-1 gap-1" @click="emit('share', tagsInput)"><Icon name="globe" :size="12"/> Chia sẻ</button>
+        <button class="btn btn-error btn-xs btn-square" title="Xóa" @click="emit('remove')"><Icon name="trash-2" :size="12"/></button>
       </div>
     </div>
   </div>

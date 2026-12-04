@@ -9,6 +9,10 @@ export const THEME_PRESETS = [
     { id: 'pixel-blue', label: 'Xanh dương', color: '#2563eb' },
     { id: 'pixel-green', label: 'Xanh lá', color: '#16a34a' },
     { id: 'pixel-orange', label: 'Cam', color: '#ea580c' },
+    { id: 'pixel-red', label: 'Đỏ', color: '#dc2626' },
+    { id: 'pixel-pink', label: 'Hồng', color: '#db2777' },
+    { id: 'pixel-yellow', label: 'Vàng', color: '#ca8a04' },
+    { id: 'pixel-gray', label: 'Xám', color: '#52525b' },
 ];
 
 const THEME_IDS = THEME_PRESETS.map((p) => p.id);

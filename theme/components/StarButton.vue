@@ -16,11 +16,11 @@ const emit = defineEmits(['toggle']);
 
 <template>
   <span v-if="readonly" class="star-btn is-readonly" :title="title">
-    <Icon name="star" :size="13" class="star-icon"/> {{ count }}
+    <Icon name="star" :size="10" class="star-icon"/> {{ count }}
   </span>
   <button v-else type="button" class="star-btn" :class="{ 'is-on': starred }" :disabled="busy"
     :aria-pressed="starred" :title="title" @click.stop="emit('toggle')">
-    <Icon name="star" :size="13" class="star-icon"/> {{ count }}
+    <Icon name="star" :size="10" class="star-icon"/> {{ count }}
   </button>
 </template>
 
@@ -28,14 +28,14 @@ const emit = defineEmits(['toggle']);
 .star-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.15rem 0.55rem;
-  font-size: 0.75rem;
+  gap: 0.2rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.65rem;
   font-weight: 700;
   line-height: 1.4;
   color: oklch(var(--bc) / 0.75);
   background: oklch(var(--b2));
-  border: 2px solid oklch(var(--n));
+  border: 1px solid oklch(var(--n));
   border-radius: 999px;
   transition: border-color .15s ease, color .15s ease, transform .1s ease;
 }
@@ -50,10 +50,10 @@ button.star-btn:disabled { opacity: .6; }
    <StarButton class="star-overlay" .../> */
 .star-overlay {
   position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
+  top: 0.3rem;
+  right: 0.3rem;
   z-index: 1;
   background: rgba(14, 14, 34, 0.88);
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.6);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.6);
 }
 </style>
