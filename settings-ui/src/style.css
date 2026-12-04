@@ -4,3 +4,23 @@
 
 /* All design rules live in the shared ui/pixel.css (imported in main.js
    right after this file). Add settings-page-only styles below. */
+
+/* User-adjustable zoom for the whole settings window (Ctrl +/-/0, see
+   uiScale.js), like the browser's own zoom. `zoom` isn't reliable inside
+   Wails' WebView2 host here (the .app-shell's 100vh content ignores it),
+   so instead render #app at its native 1:1 size and shrink the whole
+   rendered output with a transform - scaling the window up front
+   (1/--ui-scale) so after the transform it still fills the actual
+   (smaller) OS window exactly. */
+:root {
+  --ui-scale: 0.68;
+}
+html, body, #app {
+  height: 100%;
+}
+#app {
+  width: calc(100vw / var(--ui-scale));
+  height: calc(100vh / var(--ui-scale));
+  transform: scale(var(--ui-scale));
+  transform-origin: top left;
+}

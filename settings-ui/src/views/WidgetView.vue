@@ -772,7 +772,7 @@ async function resetHover() {
             <h2 class="font-bold flex items-center gap-2 section-title"><Icon name="type"/> {{ t('textLabel') }}</h2>
             <p class="text-xs text-base-content/60">{{ adapterEnabled ? t('textHintDisabledByAdapter') : t('textHint') }}</p>
             <div class="flex gap-2 mt-1 items-stretch btn-container">
-              <textarea v-model="text" @input="textDirty = true" :disabled="adapterEnabled" :placeholder="t('textPlaceholder')" rows="1" class="textarea textarea-bordered auth-input text-input-thin flex-1 min-w-0 resize-y" autofocus></textarea>
+              <textarea v-model="text" @input="textDirty = true" :disabled="adapterEnabled" :placeholder="t('textPlaceholder')" rows="2" class="textarea textarea-bordered auth-input text-input-thin flex-1 min-w-0 resize-y" autofocus></textarea>
               <button type="submit" class="btn btn-primary" :disabled="adapterEnabled" :title="t('textSubmit')">
                 <Icon name="send" :size="16"/> <span class="btn-label">{{ t('textSubmit') }}</span>
               </button>

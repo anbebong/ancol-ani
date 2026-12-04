@@ -156,8 +156,8 @@ func runSettingsApp() {
 
 	err = wails.Run(&options.App{
 		Title:  settingsWindowTitle,
-		Width:  960,
-		Height: 700,
+		Width:  820,
+		Height: 550,
 		AssetServer: &assetserver.Options{
 			Assets: settingsAssets,
 		},

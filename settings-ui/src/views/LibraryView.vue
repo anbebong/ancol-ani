@@ -222,131 +222,138 @@ function onWasmDrop(e) {
 
 <template>
   <div class="flex flex-col gap-6">
-    <PageHeader icon="images" :title="t('libraryTitle')" :subtitle="t('librarySubtitle')">
-      <div class="quota-chip" :class="{ 'is-full': full }">
-        <span class="text-2xl font-extrabold">{{ total }}</span>
-        <span class="text-base-content/60">/ {{ quota ?? '–' }} GIF</span>
-      </div>
-    </PageHeader>
-
-    <div v-if="!full" class="dropzone" :class="{ 'is-over': dragOver }"
-      @click="fileInput?.click()" @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
-      <input ref="fileInput" type="file" accept=".gif,image/gif" class="hidden" @change="upload($event.target.files[0])"/>
-      <span v-if="uploading" class="loading loading-spinner"></span>
-      <Icon v-else name="upload" :size="28" class="text-primary"/>
-      <div>
-        <p class="font-bold">{{ t('libraryDropTitle') }}</p>
-        <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
-      </div>
-    </div>
-    <div v-else class="alert alert-warning text-sm">{{ t('quotaFull', { quota }) }}</div>
-
-    <div v-if="loading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
-
-    <div v-else-if="!items.length" class="empty-state">
-      <Icon name="image" :size="40" class="opacity-40"/>
-      <p>{{ t('libraryEmpty') }}</p>
-    </div>
-
-    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-      <div v-for="g in items" :key="g.id" class="card bg-base-100 gif-card">
-        <div class="card-body p-4 gap-3">
-          <div class="relative flex justify-center">
-            <GifCanvas :load="() => cachedGif('me:' + g.id, `/me/gifs/${g.id}/image`)" :cache-key="'me:' + g.id" size="w-full h-36"/>
-            <span class="badge badge-sm absolute top-2 left-2" :class="g.isPublic ? 'badge-success' : 'badge-neutral'">
-              {{ g.isPublic ? t('badgePublic') : t('badgePrivate') }}
-            </span>
-            <StarButton v-if="g.isPublic" readonly class="star-overlay" :count="g.stars || 0" :title="t('starsReceived')"/>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- GIF -->
+      <div class="flex flex-col gap-4">
+        <PageHeader icon="images" :title="t('libraryTitle')" compact>
+          <div class="quota-chip quota-chip-sm" :class="{ 'is-full': full }">
+            <span class="text-2xl font-extrabold">{{ total }}</span>
+            <span class="text-base-content/60">/ {{ quota ?? '–' }} GIF</span>
           </div>
+        </PageHeader>
 
-          <div class="flex gap-2">
-            <button class="btn btn-primary btn-sm flex-1 gap-1" @click="use(g, 'normal')"><Icon name="download"/> {{ t('useThis') }}</button>
-            <button class="btn btn-primary btn-sm flex-1 gap-1" @click="use(g, 'hover')"><Icon name="download"/> {{ t('useThisHover') }}</button>
-          </div>
-
-          <template v-if="g.isPublic">
-            <div class="min-w-0">
-              <p class="font-bold truncate">{{ g.name }}</p>
-              <p v-if="g.tags" class="text-xs text-secondary truncate">{{ tagList(g.tags) }}</p>
-            </div>
-            <div class="flex gap-2">
-              <button class="btn btn-warning btn-sm flex-1" @click="unshare(g)">{{ t('unshareBtn') }}</button>
-              <button class="btn btn-error btn-sm btn-square" :title="t('deleteBtn')" @click="remove(g)"><Icon name="trash-2"/></button>
-            </div>
-          </template>
-
-          <template v-else>
-            <input v-model="draft(g.id).name" type="text" :placeholder="t('shareNamePlaceholder')" class="input input-bordered input-sm w-full"/>
-            <input v-model="draft(g.id).tags" type="text" :placeholder="t('shareTagsPlaceholder')" class="input input-bordered input-sm w-full"/>
-            <div class="flex gap-2">
-              <button class="btn btn-success btn-sm flex-1 gap-1" @click="share(g)"><Icon name="globe"/> {{ t('shareBtn') }}</button>
-              <button class="btn btn-error btn-sm btn-square" :title="t('deleteBtn')" @click="remove(g)"><Icon name="trash-2"/></button>
-            </div>
-          </template>
-        </div>
-      </div>
-    </div>
-
-    <Pager :page="page" :total="total" :page-size="PAGE_SIZE" :prev-label="t('pagerPrev')" :next-label="t('pagerNext')"
-      :format-label="(p, n) => t('pagerLabel', { page: p, total: n })" @change="load"/>
-
-    <PageHeader icon="box" :title="t('wasmLibraryLabel')" :subtitle="t('wasmLibrarySubtitle')">
-      <div class="quota-chip">
-        <span class="text-2xl font-extrabold">{{ wasmTotal }}</span>
-        <span class="text-base-content/60">module</span>
-      </div>
-    </PageHeader>
-
-    <div class="dropzone" :class="{ 'is-over': wasmDragOver }"
-      @click="wasmFileInput?.click()" @dragover.prevent="wasmDragOver = true" @dragleave="wasmDragOver = false" @drop.prevent="onWasmDrop">
-      <input ref="wasmFileInput" type="file" accept=".wasm" class="hidden" @change="uploadWasm($event.target.files[0])"/>
-      <span v-if="wasmUploading" class="loading loading-spinner"></span>
-      <Icon v-else name="upload" :size="28" class="text-primary"/>
-      <div>
-        <p class="font-bold">{{ t('wasmLibraryDropTitle') }}</p>
-        <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
-      </div>
-    </div>
-
-    <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
-
-    <div v-else-if="!wasmItems.length" class="empty-state">
-      <Icon name="box" :size="40" class="opacity-40"/>
-      <p>{{ t('wasmLibraryEmpty') }}</p>
-    </div>
-
-    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-4">
-      <div v-for="w in wasmItems" :key="w.id" class="card bg-base-100 gif-card">
-        <div class="card-body p-4 gap-3">
-          <div class="relative flex justify-center items-center h-20">
-            <Icon name="box" :size="40" class="opacity-50"/>
-            <span class="badge badge-sm absolute top-0 left-0" :class="w.isPublic ? 'badge-success' : 'badge-neutral'">
-              {{ w.isPublic ? t('badgePublic') : t('badgePrivate') }}
-            </span>
-            <StarButton v-if="w.isPublic" readonly class="star-overlay" :count="w.stars || 0" :title="t('starsReceived')"/>
-          </div>
-
-          <div class="min-w-0">
-            <p class="font-bold truncate">{{ w.name }}</p>
-            <p class="text-xs text-base-content/60 truncate">{{ t('wasmAuthorVersion', { author: w.author, version: w.version }) }}</p>
-            <p v-if="w.description" class="text-xs text-base-content/50 truncate">{{ w.description }}</p>
-            <p v-if="w.tags" class="text-xs text-secondary truncate">{{ tagList(w.tags) }}</p>
-          </div>
-
-          <button class="btn btn-primary btn-sm gap-1" @click="useWasm(w)"><Icon name="download"/> {{ t('wasmUseBtn') }}</button>
-
-          <input v-if="!w.isPublic" v-model="wasmDraft(w.id).tags" type="text" :placeholder="t('shareTagsPlaceholder')" class="input input-bordered input-sm w-full"/>
-
-          <div class="flex gap-2">
-            <button v-if="w.isPublic" class="btn btn-warning btn-sm flex-1" @click="unshareWasm(w)">{{ t('unshareBtn') }}</button>
-            <button v-else class="btn btn-success btn-sm flex-1 gap-1" @click="shareWasm(w)"><Icon name="globe"/> {{ t('shareBtn') }}</button>
-            <button class="btn btn-error btn-sm btn-square" :title="t('deleteBtn')" @click="removeWasm(w)"><Icon name="trash-2"/></button>
+        <div v-if="!full" class="dropzone" :class="{ 'is-over': dragOver }"
+          @click="fileInput?.click()" @dragover.prevent="dragOver = true" @dragleave="dragOver = false" @drop.prevent="onDrop">
+          <input ref="fileInput" type="file" accept=".gif,image/gif" class="hidden" @change="upload($event.target.files[0])"/>
+          <span v-if="uploading" class="loading loading-spinner"></span>
+          <Icon v-else name="upload" :size="28" class="text-primary"/>
+          <div>
+            <p class="font-bold">{{ t('libraryDropTitle') }}</p>
+            <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
           </div>
         </div>
+        <div v-else class="alert alert-warning text-sm">{{ t('quotaFull', { quota }) }}</div>
+
+        <div v-if="loading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+        <div v-else-if="!items.length" class="empty-state">
+          <Icon name="image" :size="40" class="opacity-40"/>
+          <p>{{ t('libraryEmpty') }}</p>
+        </div>
+
+        <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+          <div v-for="g in items" :key="g.id" class="card bg-base-100 gif-card">
+            <div class="card-body p-2.5 gap-2">
+              <div class="relative flex justify-center">
+                <GifCanvas :load="() => cachedGif('me:' + g.id, `/me/gifs/${g.id}/image`)" :cache-key="'me:' + g.id" size="w-full h-20"/>
+                <span class="badge badge-xs absolute top-1 left-1" :class="g.isPublic ? 'badge-success' : 'badge-neutral'">
+                  {{ g.isPublic ? t('badgePublic') : t('badgePrivate') }}
+                </span>
+                <StarButton v-if="g.isPublic" readonly class="star-overlay" :count="g.stars || 0" :title="t('starsReceived')"/>
+              </div>
+
+              <div class="flex gap-1.5">
+                <button class="btn btn-primary btn-xs flex-1" :title="t('useThis')" @click="use(g, 'normal')"><Icon name="download" :size="12"/></button>
+                <button class="btn btn-primary btn-xs flex-1" :title="t('useThisHover')" @click="use(g, 'hover')"><Icon name="mouse-pointer-2" :size="12"/></button>
+              </div>
+
+              <template v-if="g.isPublic">
+                <div class="min-w-0">
+                  <p class="font-bold text-sm truncate">{{ g.name }}</p>
+                  <p v-if="g.tags" class="text-xs text-base-content/60 truncate">{{ tagList(g.tags) }}</p>
+                </div>
+                <div class="flex gap-1.5">
+                  <button class="btn btn-warning btn-xs flex-1" @click="unshare(g)">{{ t('unshareBtn') }}</button>
+                  <button class="btn btn-error btn-xs btn-square" :title="t('deleteBtn')" @click="remove(g)"><Icon name="trash-2" :size="12"/></button>
+                </div>
+              </template>
+
+              <template v-else>
+                <input v-model="draft(g.id).name" type="text" :placeholder="t('shareNamePlaceholder')" class="input input-bordered input-xs w-full"/>
+                <input v-model="draft(g.id).tags" type="text" :placeholder="t('shareTagsPlaceholder')" class="input input-bordered input-xs w-full"/>
+                <div class="flex gap-1.5">
+                  <button class="btn btn-success btn-xs flex-1 gap-1" @click="share(g)"><Icon name="globe" :size="12"/> {{ t('shareBtn') }}</button>
+                  <button class="btn btn-error btn-xs btn-square" :title="t('deleteBtn')" @click="remove(g)"><Icon name="trash-2" :size="12"/></button>
+                </div>
+              </template>
+            </div>
+          </div>
+        </div>
+
+        <Pager :page="page" :total="total" :page-size="PAGE_SIZE" :prev-label="t('pagerPrev')" :next-label="t('pagerNext')"
+          :format-label="(p, n) => t('pagerLabel', { page: p, total: n })" @change="load"/>
+      </div>
+
+      <!-- WASM -->
+      <div class="flex flex-col gap-4">
+        <PageHeader icon="box" :title="t('wasmLibraryLabel')" compact>
+          <div class="quota-chip quota-chip-sm">
+            <span class="text-2xl font-extrabold">{{ wasmTotal }}</span>
+            <span class="text-base-content/60">module</span>
+          </div>
+        </PageHeader>
+
+        <div class="dropzone" :class="{ 'is-over': wasmDragOver }"
+          @click="wasmFileInput?.click()" @dragover.prevent="wasmDragOver = true" @dragleave="wasmDragOver = false" @drop.prevent="onWasmDrop">
+          <input ref="wasmFileInput" type="file" accept=".wasm" class="hidden" @change="uploadWasm($event.target.files[0])"/>
+          <span v-if="wasmUploading" class="loading loading-spinner"></span>
+          <Icon v-else name="upload" :size="28" class="text-primary"/>
+          <div>
+            <p class="font-bold">{{ t('wasmLibraryDropTitle') }}</p>
+            <p class="text-xs text-base-content/60">{{ t('dropzoneOr') }}</p>
+          </div>
+        </div>
+
+        <div v-if="wasmLoading" class="flex justify-center py-12"><span class="loading loading-spinner loading-lg text-primary"></span></div>
+
+        <div v-else-if="!wasmItems.length" class="empty-state">
+          <Icon name="box" :size="40" class="opacity-40"/>
+          <p>{{ t('wasmLibraryEmpty') }}</p>
+        </div>
+
+        <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
+          <div v-for="w in wasmItems" :key="w.id" class="card bg-base-100 gif-card">
+            <div class="card-body p-2.5 gap-2">
+              <div class="relative flex items-start justify-between gap-2">
+                <span class="badge badge-xs" :class="w.isPublic ? 'badge-success' : 'badge-neutral'">
+                  {{ w.isPublic ? t('badgePublic') : t('badgePrivate') }}
+                </span>
+                <StarButton v-if="w.isPublic" readonly :count="w.stars || 0" :title="t('starsReceived')"/>
+              </div>
+
+              <div class="min-w-0">
+                <p class="font-bold text-sm truncate">{{ w.name }}</p>
+                <p v-if="w.description" class="text-xs text-base-content/60 truncate">{{ w.description }}</p>
+                <p class="text-xs text-base-content/60 truncate">{{ t('wasmAuthorVersion', { author: w.author, version: w.version }) }}</p>
+                <p v-if="w.tags" class="text-xs text-secondary truncate">{{ tagList(w.tags) }}</p>
+              </div>
+
+              <input v-if="!w.isPublic" v-model="wasmDraft(w.id).tags" type="text" :placeholder="t('shareTagsPlaceholder')" class="input input-bordered input-xs w-full"/>
+
+              <button type="button" class="btn btn-ghost border-2 border-neutral btn-xs gap-1" @click="useWasm(w)"><Icon name="download" :size="12"/> {{ t('wasmUseBtn') }}</button>
+
+              <div class="flex gap-1.5">
+                <button v-if="w.isPublic" class="btn btn-warning btn-xs flex-1" @click="unshareWasm(w)">{{ t('unshareBtn') }}</button>
+                <button v-else class="btn btn-success btn-xs flex-1 gap-1" @click="shareWasm(w)"><Icon name="globe" :size="12"/> {{ t('shareBtn') }}</button>
+                <button class="btn btn-error btn-xs btn-square" :title="t('deleteBtn')" @click="removeWasm(w)"><Icon name="trash-2" :size="12"/></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <Pager :page="wasmPage" :total="wasmTotal" :page-size="PAGE_SIZE" :prev-label="t('pagerPrev')" :next-label="t('pagerNext')"
+          :format-label="(p, n) => t('pagerLabel', { page: p, total: n })" @change="loadWasm"/>
       </div>
     </div>
-
-    <Pager :page="wasmPage" :total="wasmTotal" :page-size="PAGE_SIZE" :prev-label="t('pagerPrev')" :next-label="t('pagerNext')"
-      :format-label="(p, n) => t('pagerLabel', { page: p, total: n })" @change="loadWasm"/>
   </div>
 </template>
