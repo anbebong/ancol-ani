@@ -1,6 +1,10 @@
 # Ancol-Ani
 
+<p align="center"><img src="docs/anh-chup-man-hinh.gif" alt="Widget GIF ở góc màn hình và trang settings Ancol-Ani"></p>
+
 App client tạo một hoạt ảnh nhỏ sinh động trên góc màn hình (Go + Wails), hỗ trợ linh hoạt kết nối.
+
+Widget là một GIF nổi ở góc màn hình bạn chọn (ảnh trên, góc trái dưới), luôn trên cùng, không chặn click, có thể kèm chữ hiển thị bên cạnh. Toàn bộ GIF/chữ hiển thị, màu sắc, vị trí đều chỉnh được qua trang settings (ảnh trên) mở bằng cách phải chuột vào widget.
 
 ## Tính năng chính
 
