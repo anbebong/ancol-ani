@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { tagList } from '../api.js';
+import { tagList, downloadFile } from '../api.js';
 import Icon from '@theme/components/Icon.vue';
 import StarButton from '@theme/components/StarButton.vue';
 
@@ -18,6 +18,11 @@ const emit = defineEmits(['share', 'unshare', 'remove', 'star']);
 // version come from the module's own info()), same as GIFs let you set
 // name+tags on share.
 const tagsInput = ref('');
+
+function download() {
+    const path = props.mine ? `/me/wasm-adapters/${props.item.id}/file` : `/public/wasm/${props.item.slug}`;
+    downloadFile(path, (props.item.name || 'adapter') + '.wasm');
+}
 </script>
 
 <template>
@@ -41,6 +46,10 @@ const tagsInput = ref('');
       </div>
 
       <input v-if="mine && !item.isPublic" v-model="tagsInput" type="text" placeholder="Tag, phân tách bằng dấu phẩy" class="input input-bordered input-sm w-full"/>
+
+      <button type="button" class="btn btn-ghost border-2 border-neutral btn-sm gap-1" title="Tải xuống" @click="download">
+        <Icon name="download" :size="14"/> Tải xuống
+      </button>
 
       <div v-if="mine" class="flex gap-2">
         <button v-if="item.isPublic" class="btn btn-warning btn-sm flex-1" @click="emit('unshare')">Gỡ chia sẻ</button>

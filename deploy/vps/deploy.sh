@@ -15,7 +15,7 @@
 #   bash deploy/vps/deploy.sh
 #
 # Lam gi:
-#   1. Build portal (npm) + syncserver linux/amd64 (CGO tat, SQLite thuan Go).
+#   1. Build portal (npm) + server linux/amd64 (CGO tat, SQLite thuan Go).
 #   2. maintenance-on (dung service cu an toan), roi keo data/ancol-ani.db*
 #      ve may nay: deploy/backup/ trong repo (git-ignored; doi bang bien
 #      LOCAL_BACKUP_DIR), so sha256. Backup loi thi khoi dong lai service
@@ -57,11 +57,11 @@ SSH="ssh -p $PORT -i $IDFILE -o BatchMode=yes -o ConnectTimeout=10 $HOST"
 SCP="scp -P $PORT -i $IDFILE -o BatchMode=yes"
 
 echo "== [1/6] Build portal =="
-( cd cmd/syncserver/portal && { [ -d node_modules ] || npm ci --include=dev; } && npm run build )
+( cd cmd/server/portal && { [ -d node_modules ] || npm ci --include=dev; } && npm run build )
 
-echo "== [2/6] Build syncserver for linux/amd64 =="
+echo "== [2/6] Build server for linux/amd64 =="
 mkdir -p build/bin
-( export GOOS=linux GOARCH=amd64 CGO_ENABLED=0; go build -o "build/bin/$BIN" ./cmd/syncserver )
+( export GOOS=linux GOARCH=amd64 CGO_ENABLED=0; go build -o "build/bin/$BIN" ./cmd/server )
 
 echo "== [3/6] Cai systemd unit (idempotent) =="
 $SCP deploy/vps/ancolani.service "$HOST:/etc/systemd/system/ancolani.service"
@@ -122,6 +122,6 @@ done
   echo "     ssh ancolani-vps-root journalctl -u ancolani -n 50 --no-pager"
 }
 
-echo "== Done. Ancol-ani syncserver chay tren VPS, port local $LOCAL_PORT =="
+echo "== Done. Ancol-ani server chay tren VPS, port local $LOCAL_PORT =="
 echo "   Cap quyen admin: ssh ancolani-vps \"cd ancolani && ./$BIN -make-admin <username>\""
 echo "   Xem log: ssh ancolani-vps-root journalctl -u ancolani -f"

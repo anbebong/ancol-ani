@@ -3,7 +3,7 @@ node_modules
 widget/dist
 widget/wailsjs/go
 settings-ui/dist
-cmd/syncserver/portal/dist
+cmd/server/portal/dist
 data/
 *.exe
 *.log

@@ -8,7 +8,7 @@
 #   bash deploy/phone/deploy.sh
 #
 # Lam gi:
-#   1. Build portal (npm) + syncserver linux/arm64 (CGO tat, SQLite thuan Go).
+#   1. Build portal (npm) + server linux/arm64 (CGO tat, SQLite thuan Go).
 #   2. maintenance-on (dung server/tunnel cu an toan), roi keo
 #      ~/ancolani/data/ancol-ani.db ve may nay: deploy/backup/ trong repo
 #      (git-ignored; doi bang bien LOCAL_BACKUP_DIR), so sha256. Backup loi
@@ -34,11 +34,11 @@ BIN=ancolani-sync-arm64
 SSH="ssh -p $PORT -o BatchMode=yes -o ConnectTimeout=10 $HOST"
 
 echo "== [1/5] Build portal =="
-( cd cmd/syncserver/portal && { [ -d node_modules ] || npm ci --include=dev; } && npm run build )
+( cd cmd/server/portal && { [ -d node_modules ] || npm ci --include=dev; } && npm run build )
 
-echo "== [2/5] Build syncserver for linux/arm64 =="
+echo "== [2/5] Build server for linux/arm64 =="
 mkdir -p build/bin
-( export GOOS=linux GOARCH=arm64 CGO_ENABLED=0; go build -o "build/bin/$BIN" ./cmd/syncserver )
+( export GOOS=linux GOARCH=arm64 CGO_ENABLED=0; go build -o "build/bin/$BIN" ./cmd/server )
 
 echo "== [3/5] Maintenance mode on (stops current server/tunnel) =="
 scp -P "$PORT" -o BatchMode=yes deploy/phone/maintenance-on.sh "$HOST:$REMOTE_HOME/maintenance-on.sh"

@@ -2,7 +2,7 @@
 
 ## 1. Mục đích
 
-Thêm vào `cmd/syncserver` (+ `portal`) một bộ công cụ xử lý GIF chạy trên server, dùng ngay trong trình duyệt — không cần tài khoản, không cần cài gì — tương tự các công cụ rời rạc trên **ezgif.com**. Đây là tính năng độc lập với phần đồng bộ/chia sẻ GIF (`BA-sync-share.md`); không đụng tới bảng `users`/`gifs`/`sessions` đã có.
+Thêm vào `cmd/server` (+ `portal`) một bộ công cụ xử lý GIF chạy trên server, dùng ngay trong trình duyệt — không cần tài khoản, không cần cài gì — tương tự các công cụ rời rạc trên **ezgif.com**. Đây là tính năng độc lập với phần đồng bộ/chia sẻ GIF (`BA-sync-share.md`); không đụng tới bảng `users`/`gifs`/`sessions` đã có.
 
 Tham khảo cốt lõi của ezgif.com, thu hẹp về các công cụ **thường dùng nhất** trước, chưa làm bản đầy đủ:
 
@@ -24,7 +24,7 @@ Tham khảo cốt lõi của ezgif.com, thu hẹp về các công cụ **thườ
 
 ## 3. Kiến trúc
 
-- **Trang mới trong portal** (`cmd/syncserver/portal`, Vue 3 + Vue Router, theme `ui/` dùng chung với `web/`): `/tools` — danh sách công cụ; mỗi công cụ 1 trang con, dùng chung layout "upload → chỉnh tham số → xem trước → tải kết quả".
+- **Trang mới trong portal** (`cmd/server/portal`, Vue 3 + Vue Router, theme `ui/` dùng chung với `web/`): `/tools` — danh sách công cụ; mỗi công cụ 1 trang con, dùng chung layout "upload → chỉnh tham số → xem trước → tải kết quả".
 - **Không cần đăng nhập** — các trang `/tools/*` công khai như `/gallery`, không đọc token.
 - **API mới trên server**, tiền tố `/api/tools/...`, không dùng chung middleware `requireAuth`:
 
@@ -66,7 +66,7 @@ Số liệu đã chốt (hằng số mới, đặt cùng khối với `gifguard.
 
 ## 5. Phụ thuộc mới
 
-- `ffmpeg` phải có sẵn trên máy chạy server (kiểm tra lúc khởi động `syncserver`, log cảnh báo rõ nếu thiếu — route `/api/tools/convert` cho video trả lỗi 503 "server thiếu ffmpeg" thay vì crash).
+- `ffmpeg` phải có sẵn trên máy chạy server (kiểm tra lúc khởi động `server`, log cảnh báo rõ nếu thiếu — route `/api/tools/convert` cho video trả lỗi 503 "server thiếu ffmpeg" thay vì crash).
 - Không cần thêm Go module cho riêng GIF (dùng `image/gif` chuẩn); convert ảnh tĩnh→GIF dùng `image/png`, `image/jpeg` chuẩn.
 
 ## 6. Goals / Non-goals / Anti-goals
@@ -91,10 +91,10 @@ Số liệu đã chốt (hằng số mới, đặt cùng khối với `gifguard.
 
 ## 7. Việc cần làm (chưa code — để BA chốt trước)
 
-1. `cmd/syncserver/gif_ops.go` (tên thực tế đã triển khai, không phải `tools.go`): các hàm xử lý GIF thuần Go — resize, crop, rotate, reverse, speed, split, caption (dùng `image`, `image/gif`, `image/draw`; chữ caption dùng `golang.org/x/image/font/basicfont` hoặc font nhúng sẵn, không cần thêm dependency nặng).
-2. `cmd/syncserver/convert.go`: convert video→GIF (gọi `ffmpeg` qua `os/exec`, input/output qua file tạm trong `data/tmp/`), ảnh/nhiều ảnh→GIF (decode PNG/JPEG, ghép frame bằng `image/gif`).
-3. `cmd/syncserver/tools_handlers.go` (tên thực tế đã triển khai, không phải `handlers.go` — file `handlers.go` đã có từ trước và chứa route của tính năng sync/share, không liên quan tới GIF Toolkit): 9 route `/api/tools/...`, không qua `requireAuth`.
-4. `cmd/syncserver/main.go`: kiểm tra `ffmpeg` có trong `PATH` lúc khởi động, tạo `data/tmp/` nếu chưa có.
-5. Thêm file mới `cmd/syncserver/limits.go` với 6 hằng số ở mục 4 (`maxVideoBytes`, `maxVideoDurationSec`, `maxImageBytes`, `maxImagesCount`, `maxConcurrentToolJobs`, `toolRequestTimeout`) + pool slot riêng (`toolJobSlots := make(chan struct{}, maxConcurrentToolJobs)`) — tái dùng `inspectGif`/`checkGifSize` của `gifguard.go` cho mọi output GIF.
-6. `cmd/syncserver/portal`: trang `/tools` (danh sách, mỗi card 1 công cụ) + 9 trang con `/tools/{ten-cong-cu}`, dùng theme `ui/` sẵn có, GIF preview bằng canvas (giống `GifCanvas.vue` đã có, không dùng `<img>`).
+1. `cmd/server/gif_ops.go` (tên thực tế đã triển khai, không phải `tools.go`): các hàm xử lý GIF thuần Go — resize, crop, rotate, reverse, speed, split, caption (dùng `image`, `image/gif`, `image/draw`; chữ caption dùng `golang.org/x/image/font/basicfont` hoặc font nhúng sẵn, không cần thêm dependency nặng).
+2. `cmd/server/convert.go`: convert video→GIF (gọi `ffmpeg` qua `os/exec`, input/output qua file tạm trong `data/tmp/`), ảnh/nhiều ảnh→GIF (decode PNG/JPEG, ghép frame bằng `image/gif`).
+3. `cmd/server/tools_handlers.go` (tên thực tế đã triển khai, không phải `handlers.go` — file `handlers.go` đã có từ trước và chứa route của tính năng sync/share, không liên quan tới GIF Toolkit): 9 route `/api/tools/...`, không qua `requireAuth`.
+4. `cmd/server/main.go`: kiểm tra `ffmpeg` có trong `PATH` lúc khởi động, tạo `data/tmp/` nếu chưa có.
+5. Thêm file mới `cmd/server/limits.go` với 6 hằng số ở mục 4 (`maxVideoBytes`, `maxVideoDurationSec`, `maxImageBytes`, `maxImagesCount`, `maxConcurrentToolJobs`, `toolRequestTimeout`) + pool slot riêng (`toolJobSlots := make(chan struct{}, maxConcurrentToolJobs)`) — tái dùng `inspectGif`/`checkGifSize` của `gifguard.go` cho mọi output GIF.
+6. `cmd/server/portal`: trang `/tools` (danh sách, mỗi card 1 công cụ) + 9 trang con `/tools/{ten-cong-cu}`, dùng theme `ui/` sẵn có, GIF preview bằng canvas (giống `GifCanvas.vue` đã có, không dùng `<img>`).
 7. Thêm link "Công cụ GIF" vào thanh điều hướng của portal (file điều hướng chung, cạnh `/gallery`).

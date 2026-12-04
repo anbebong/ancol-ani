@@ -5,7 +5,7 @@ import { api, getToken, setToken, clearToken, setUsername, clearUsername } from 
 // reused by the navbar, the router's admin guard and the library page.
 export const session = reactive({
     token: getToken(),
-    me: null, // { username, isAdmin, gifQuota }
+    me: null, // { username, isAdmin, gifQuota, wasmQuota }
 });
 
 let mePromise = null;

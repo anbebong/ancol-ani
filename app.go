@@ -272,7 +272,7 @@ var changelog []byte
 
 // A large GIF (many MB) can freeze the small 70x70 WebView2 panel while it
 // decodes/animates, so uploads are capped to keep the widget responsive.
-const maxGifBytes = 5 << 20 // 5MB, matches cmd/syncserver's limit
+const maxGifBytes = 5 << 20 // 5MB, matches cmd/server's limit
 
 // Shown on the widget's text bubble until the user sets something else.
 const defaultText = "Ancol Hello"

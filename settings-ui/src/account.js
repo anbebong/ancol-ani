@@ -9,7 +9,7 @@ const TOKEN_KEY = 'ancol-ani-sync-token';
 const USERNAME_KEY = 'ancol-ani-sync-username';
 const SERVER_KEY = 'ancol-ani-sync-server';
 export const DEFAULT_SERVER = 'http://localhost:9090';
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = 5;
 
 // Must match syncServiceID in cmd/syncserver/identity.go. A reachable HTTP
 // server at a typed-in address proves nothing by itself - checking this

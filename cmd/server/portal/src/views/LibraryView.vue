@@ -124,8 +124,8 @@ function onDrop(e) {
 }
 
 // ---------- WASM adapters ----------
-// Note: /me does not expose a wasmQuota field yet (Task 3 didn't add it),
-// so no quota chip denominator here - just the current count.
+const wasmQuota = computed(() => session.me?.wasmQuota ?? null);
+const wasmFull = computed(() => wasmQuota.value !== null && wasmTotal.value >= wasmQuota.value);
 const wasmItems = ref([]);
 const wasmTotal = ref(0);
 const wasmPage = ref(1);
@@ -201,6 +201,7 @@ async function uploadWasm(file) {
 
 function onWasmDrop(e) {
     wasmDragOver.value = false;
+    if (wasmFull.value) return;
     uploadWasm(e.dataTransfer.files[0]);
 }
 </script>
@@ -282,13 +283,13 @@ function onWasmDrop(e) {
 
     <PageHeader icon="box" title="Adapter WASM của tôi"
       subtitle="Mỗi adapter có thể bật/tắt chia sẻ công khai riêng.">
-      <div class="quota-chip">
+      <div class="quota-chip" :class="{ 'is-full': wasmFull }">
         <span class="text-2xl font-extrabold">{{ wasmTotal }}</span>
-        <span class="text-base-content/60">module</span>
+        <span class="text-base-content/60">/ {{ wasmQuota ?? '–' }} module</span>
       </div>
     </PageHeader>
 
-    <div class="dropzone" :class="{ 'is-over': wasmDragOver }"
+    <div v-if="!wasmFull" class="dropzone" :class="{ 'is-over': wasmDragOver }"
       @click="pickWasmFile" @dragover.prevent="wasmDragOver = true" @dragleave="wasmDragOver = false" @drop.prevent="onWasmDrop">
       <input ref="wasmFileInput" type="file" accept=".wasm" class="hidden" @change="uploadWasm($event.target.files[0])"/>
       <span v-if="wasmUploading" class="loading loading-spinner"></span>
@@ -297,6 +298,9 @@ function onWasmDrop(e) {
         <p class="font-bold">{{ wasmUploading ? 'Đang tải lên...' : 'Kéo thả file .wasm vào đây' }}</p>
         <p class="text-xs text-base-content/60">hoặc bấm để chọn file từ máy</p>
       </div>
+    </div>
+    <div v-else class="alert alert-warning text-sm">
+      Đã đạt số lượng adapter WASM tối đa ({{ wasmQuota }}). Xóa bớt 1 adapter để thêm cái mới.
     </div>
 
     <div v-if="wasmError" class="alert alert-error text-sm py-2">{{ wasmError }}</div>

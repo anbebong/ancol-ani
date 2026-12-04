@@ -9,34 +9,34 @@ Có 3 phần tách biệt:
 | Phần | Vị trí | Vai trò |
 |---|---|---|
 | **App desktop** (`ancol-ani.exe`) | repo root (`app.go`, `main.go`) | Widget hiển thị GIF/chữ trên màn hình. Build bằng **Wails**, không phải `go build` thường. |
-| **Web local** (trang settings `localhost:8788`) | `settings-ui/` (Vite + **Vue 3 + Vue Router**, cùng thiết kế với portal) | Trang cấu hình của app, nhiều trang: `#/` Widget (chữ + GIF local), `#/library` (thư viện GIF trên server, "Dùng cho widget"), `#/gallery` (GIF public), `#/account` (liên kết/hủy liên kết với syncserver). 2 trang library/gallery chỉ vào được khi đã liên kết. Song ngữ VI/EN (`src/i18n.js`, reactive). Trạng thái liên kết ở `src/account.js`. GIF luôn vẽ bằng canvas (`src/gif-player.js` qua `GifCanvas.vue`), không dùng `<img>` vì animation GIF gốc của Chromium có thể bị đứng. Nhúng vào `ancol-ani.exe` qua `go:embed settings-ui/dist`. |
+| **Web local** (trang settings `localhost:8788`) | `settings-ui/` (Vite + **Vue 3 + Vue Router**, cùng thiết kế với portal) | Trang cấu hình của app, nhiều trang: `#/` Widget (chữ + GIF local), `#/library` (thư viện GIF trên server, "Dùng cho widget"), `#/gallery` (GIF public), `#/account` (liên kết/hủy liên kết với server). 2 trang library/gallery chỉ vào được khi đã liên kết. Song ngữ VI/EN (`src/i18n.js`, reactive). Trạng thái liên kết ở `src/account.js`. GIF luôn vẽ bằng canvas (`src/gif-player.js` qua `GifCanvas.vue`), không dùng `<img>` vì animation GIF gốc của Chromium có thể bị đứng. Nhúng vào `ancol-ani.exe` qua `go:embed settings-ui/dist`. |
 | **Thiết kế dùng chung** | `theme/` (không phải project Vite, không có `package.json`) | Mọi thứ về giao diện mà portal và trang settings dùng chung: theme daisyUI "pixel" + Tailwind (`tailwind.shared.cjs`), CSS (`pixel.css`), component (`components/`: Icon, AppLogo, PageHeader, Pager, StarButton, ThemeSwitcher), hộp thoại xác nhận (`modal.js`), bộ icon lucide (`icons.js`), logo (`assets/logo.png`), bộ màu theme người dùng tự chọn (`themePresets.js` - 4 preset, lưu `localStorage` key `ancol-ani-theme`, áp qua `data-theme`; định nghĩa màu thật nằm ở `tailwind.shared.cjs`, phải sửa đồng bộ cả hai). Hai project import qua alias **`@theme/...`**, cấu hình bởi `theme/vite.shared.js`. **Sửa giao diện chung thì sửa ở `theme/` rồi build lại cả hai project.** |
-| **Syncserver** (`syncserver.exe`) | `cmd/syncserver/` | Server độc lập: tài khoản, thư viện GIF, chia sẻ công khai. Có DB riêng (SQLite file `data/ancol-ani.db`). |
-| **Portal** (web UI của syncserver) | `cmd/syncserver/portal/` (Vite + **Vue 3 + Vue Router**) | SPA nhiều trang: `#/login`, `#/library`, `#/history`, `#/gallery`, `#/admin/users`, `#/admin/public` (2 trang admin có guard theo `/me.isAdmin`). Dùng hash router nên server Go không cần SPA fallback. Mỗi trang là 1 file trong `src/views/`, component dùng chung trong `src/components/`, trạng thái đăng nhập ở `src/session.js`. Nhúng vào `syncserver.exe` qua `go:embed portal/dist`. |
+| **Server** (`server.exe`) | `cmd/server/` | Server độc lập: tài khoản, thư viện GIF, chia sẻ công khai. Có DB riêng (SQLite file `data/ancol-ani.db`). |
+| **Portal** (web UI của server) | `cmd/server/portal/` (Vite + **Vue 3 + Vue Router**) | SPA nhiều trang: `#/login`, `#/library`, `#/history`, `#/gallery`, `#/admin/users`, `#/admin/public` (2 trang admin có guard theo `/me.isAdmin`). Dùng hash router nên server Go không cần SPA fallback. Mỗi trang là 1 file trong `src/views/`, component dùng chung trong `src/components/`, trạng thái đăng nhập ở `src/session.js`. Nhúng vào `server.exe` qua `go:embed portal/dist`. |
 
 **Icon / logo / mascot:** từng file dùng ở đâu, đã tạo thế nào và cách đổi → xem [ICONS.md](ICONS.md). Sinh lại toàn bộ icon từ 1 ảnh gốc bằng `scripts/gen-icons.ps1`.
 
-**3 project Vite, mỗi cái build và nhúng riêng:** `widget/` (UI chính của widget), `settings-ui/` (settings local), `cmd/syncserver/portal/` (portal server). `settings-ui/` và `portal/` **dùng chung code giao diện trong `theme/`**:
+**3 project Vite, mỗi cái build và nhúng riêng:** `widget/` (UI chính của widget), `settings-ui/` (settings local), `cmd/server/portal/` (portal server). `settings-ui/` và `portal/` **dùng chung code giao diện trong `theme/`**:
 - `theme/` không có `node_modules` riêng. `theme/vite.shared.js` trỏ các import `vue` và `lucide-static` trong file của `theme/` về `node_modules` của project đang build, nên không cần cài gì cho `theme/`. Vì vậy **cả hai project phải có cùng các dependency đó** (`vue`, `lucide-static`, `tailwindcss` 3, `daisyui` 4).
 - Thêm icon mới: thêm vào `theme/icons.js` (import từ `lucide-static/icons/<tên>.svg?raw`), cả hai bên dùng được ngay.
-- Dev có hot reload: portal `npm run dev` proxy API sang syncserver `:9090`; web `npm run dev` proxy `/gif /text /version` sang app đang chạy ở `:8788`.
+- Dev có hot reload: portal `npm run dev` proxy API sang server `:9090`; web `npm run dev` proxy `/gif /text /version` sang app đang chạy ở `:8788`.
 
 ## 2. Build — LUÔN kill process đang chạy trước khi build lại
 
 Build đè lên file `.exe` đang chạy có thể fail hoặc để lại bản cũ không nhận ra. Thứ tự chuẩn mỗi lần sửa code:
 
-### Sửa `cmd/syncserver/**` (Go) hoặc `cmd/syncserver/portal/**` (web)
+### Sửa `cmd/server/**` (Go) hoặc `cmd/server/portal/**` (web)
 ```bash
 # nếu sửa portal (web):
-cd cmd/syncserver/portal && npm run build
+cd cmd/server/portal && npm run build
 # (dev có hot reload: chạy server Go ở :9090 rồi `npm run dev` - Vite tự proxy /auth /me /public /admin sang :9090)
 
 # luôn kill server cũ trước khi build lại binary:
-taskkill //F //PID <pid của syncserver.exe>   # lấy PID qua: tasklist | grep -i syncserver.exe
-go build -o build/bin/syncserver.exe ./cmd/syncserver
+taskkill //F //PID <pid của server.exe>   # lấy PID qua: tasklist | grep -i server.exe
+go build -o build/bin/server.exe ./cmd/server
 
 # chạy lại (giữ DB cũ, đừng xóa data/ trừ khi muốn reset thật):
-ADDR=0.0.0.0:9090 DB_DSN="file:data/ancol-ani.db" ./build/bin/syncserver.exe &
+ADDR=0.0.0.0:9090 DB_DSN="file:data/ancol-ani.db" ./build/bin/server.exe &
 ```
 
 ### Sửa `settings-ui/**` (settings local) hoặc `app.go`
@@ -58,20 +58,20 @@ Nếu không chắc `wails.exe` ở đâu, tìm qua: `GOPATH` (PowerShell `go en
 cd widget && npm ci --include=dev && npm run build && cd ..
 wails build -s        # -s = skip frontend build
 ```
-(Các project Vite khác (`settings-ui/`, `cmd/syncserver/portal/`) cũng vậy: cài bằng `npm ci --include=dev`.)
+(Các project Vite khác (`settings-ui/`, `cmd/server/portal/`) cũng vậy: cài bằng `npm ci --include=dev`.)
 
 `wails build` còn tự sửa `go.mod`, `widget/wailsjs/runtime/*` (chỉ đổi kiểu xuống dòng LF/CRLF) và `widget/package.json.md5` (hash cache). Không có thay đổi thật → `git checkout -- go.mod widget/wailsjs widget/package.json.md5`.
 
 **Tắt app để build:** người dùng đã đồng ý (2026-11-21) cho tự tắt `ancol-ani.exe` (cả widget lẫn cửa sổ settings) khi cần build lại, không cần hỏi. **Không tự mở lại** app GUI sau khi build — để họ tự mở; khởi động GUI app từ shell/agent không đáng tin (có thể không hiện cửa sổ, không có session desktop thật).
 
-## 3. Mô hình dữ liệu (syncserver)
+## 3. Mô hình dữ liệu (server)
 
 - `users`: username/password (bcrypt), `is_admin`, `gif_quota` (mặc định 3, admin chỉnh được per-user qua `PATCH /admin/users/{id}/quota`).
 - `gifs`: **nhiều dòng/user** (không giới hạn 1 GIF/user nữa, không có khái niệm "active"). Mỗi dòng có `is_public`, `slug`, `name` (bắt buộc khi share), `tags` (comma-separated, optional).
 - `share_history`: log mỗi lần share/unshare theo `gif_id`.
 - `sessions`: JWT (1h) + revoke theo `jti` — logout = set `revoked_at`, không phải JWT thuần.
 
-**Migration theo version** — file SQL ở `cmd/syncserver/migrations/<driver>/NNN_tên.sql` (`sqlite/`, `postgres/`), nhúng vào binary bằng `go:embed`; code chạy ở `migrations.go`.
+**Migration theo version** — file SQL ở `cmd/server/migrations/<driver>/NNN_tên.sql` (`sqlite/`, `postgres/`), nhúng vào binary bằng `go:embed`; code chạy ở `migrations.go`.
 
 - DB ghi các version đã chạy vào bảng `schema_migrations`. Khi khởi động, server chạy các file còn thiếu theo số thứ tự, mỗi file trong 1 transaction cùng dòng ghi version: lỗi là rollback sạch, DB giữ version cũ và server không chạy (lỗi ghi rõ tên file).
 - Số file phải liên tục 001, 002, ... (thiếu/trùng số hoặc sai tên là server báo lỗi lúc khởi động). `sqlite/` và `postgres/` phải có cùng danh sách số + tên (có test).
@@ -80,7 +80,7 @@ wails build -s        # -s = skip frontend build
 - `001_baseline.sql` là schema trước khi có hệ thống này, viết idempotent (`IF NOT EXISTS`) để nhận DB production cũ mà không đụng dữ liệu. Thứ SQL thuần không làm được thì đặt trong `afterSQL` (`migrations.go`), chạy cùng transaction ngay sau file đó; hiện chỉ có `addColumnIfMissing` cho `gifs.name`/`tags` trên SQLite (SQLite không có `ADD COLUMN IF NOT EXISTS`).
 - Test ở `migrate_test.go`.
 
-## 4. API chính (syncserver)
+## 4. API chính (server)
 
 | Method | Path | Auth | Ghi chú |
 |---|---|---|---|
@@ -111,9 +111,9 @@ wails build -s        # -s = skip frontend build
 | PATCH | `/admin/users/{id}/wasm-quota` | admin | sửa quota adapter WASM |
 | DELETE | `/admin/wasm/{slug}` | admin | gỡ public bất kỳ adapter WASM |
 
-Admin đầu tiên set bằng CLI: `syncserver.exe -make-admin <username>` (không có API tự nâng quyền). Sửa quota không cần admin: `syncserver.exe -set-quota <username>=<N>` (0–50). Sửa mật khẩu trực tiếp (bỏ qua giới hạn 6 ký tự của API công khai, dùng khi cần set mật khẩu test hoặc không đăng nhập được): `syncserver.exe -set-password <username>=<password>` (tự thu hồi mọi phiên của user đó). Cả ba sửa thẳng DB rồi thoát, chạy được khi server đang chạy.
+Admin đầu tiên set bằng CLI: `server.exe -make-admin <username>` (không có API tự nâng quyền). Sửa quota không cần admin: `server.exe -set-quota <username>=<N>` (0–50). Sửa mật khẩu trực tiếp (bỏ qua giới hạn 6 ký tự của API công khai, dùng khi cần set mật khẩu test hoặc không đăng nhập được): `server.exe -set-password <username>=<password>` (tự thu hồi mọi phiên của user đó). Cả ba sửa thẳng DB rồi thoát, chạy được khi server đang chạy.
 
-## 5. Luồng liên kết client ↔ server (web local ↔ syncserver)
+## 5. Luồng liên kết client ↔ server (web local ↔ server)
 
 Không dùng OAuth/OIDC thật, dùng pattern "browser-redirect" giống `gh auth login`:
 
@@ -183,7 +183,7 @@ Sync server chạy công khai tại **https://game.anbebong.io.vn**, trên đi�
 ```bash
 bash deploy/phone/deploy.sh
 ```
-Script build portal + syncserver `linux/arm64` (CGO tắt), bật maintenance mode, **sao lưu DB**, upload, khởi động lại rồi chờ `https://game.anbebong.io.vn` trả 200. Site gián đoạn khoảng 10–20 giây.
+Script build portal + server `linux/arm64` (CGO tắt), bật maintenance mode, **sao lưu DB**, upload, khởi động lại rồi chờ `https://game.anbebong.io.vn` trả 200. Site gián đoạn khoảng 10–20 giây.
 
 | Thứ | Ở đâu |
 |---|---|
@@ -211,7 +211,7 @@ Một bản triển khai thứ hai, độc lập với điện thoại (mục 10
 ```bash
 bash deploy/vps/deploy.sh
 ```
-Script build portal + syncserver `linux/amd64` (CGO tắt), SSH bằng `root` (chỉ để làm việc cần quyền hệ thống: systemctl, ghi unit file, chown — không cần sửa sudoers trên VPS), dừng service cũ, **sao lưu DB**, upload, cài/khởi động lại `systemd` unit `ancolani`, rồi chờ `http://localhost:9090/` trên VPS trả 200.
+Script build portal + server `linux/amd64` (CGO tắt), SSH bằng `root` (chỉ để làm việc cần quyền hệ thống: systemctl, ghi unit file, chown — không cần sửa sudoers trên VPS), dừng service cũ, **sao lưu DB**, upload, cài/khởi động lại `systemd` unit `ancolani`, rồi chờ `http://localhost:9090/` trên VPS trả 200.
 
 | Thứ | Ở đâu |
 |---|---|
@@ -238,7 +238,7 @@ Script build portal + syncserver `linux/amd64` (CGO tắt), SSH bằng `root` (c
 
 | Bảo vệ | Ở đâu | Giới hạn |
 |---|---|---|
-| Bom GIF (file nhỏ giải nén ra hàng GB RAM, làm sập điện thoại) | `gifguard.go`: quét cấu trúc GIF **trước** `gif.DecodeAll`, không giải nén | mỗi cạnh ≤ 1024, ≤ 500 frame, tổng w×h các frame ≤ 64M pixel; tối đa 2 lần giải mã cùng lúc. Test: `go test ./cmd/syncserver -run TestCheckGif` |
+| Bom GIF (file nhỏ giải nén ra hàng GB RAM, làm sập điện thoại) | `gifguard.go`: quét cấu trúc GIF **trước** `gif.DecodeAll`, không giải nén | mỗi cạnh ≤ 1024, ≤ 500 frame, tổng w×h các frame ≤ 64M pixel; tối đa 2 lần giải mã cùng lúc. Test: `go test ./cmd/server -run TestCheckGif` |
 | Đoán mật khẩu | `ratelimit.go` + `handleLogin` | 20 lần đăng nhập / 10 phút / IP; sai 5 lần / 15 phút / username thì khóa username đó (cả khi đúng mật khẩu) |
 | Đoán mật khẩu cũ qua phiên bị lộ | `handleChangePassword` | sai mật khẩu hiện tại 5 lần / 15 phút → khóa |
 | Đăng ký hàng loạt | `handleRegister` | 5 tài khoản / giờ / IP. Đóng hẳn đăng ký: env `ALLOW_REGISTER=false` (thêm vào dòng chạy server trong `deploy/phone/run.sh`) |

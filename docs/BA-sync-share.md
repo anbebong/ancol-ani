@@ -82,9 +82,9 @@ Vì sao SQLite: không cần người dùng tự cài Postgres/MySQL để chạ
 - Token không có hạn / không thể thu hồi.
 - Một request không có token vẫn sửa được GIF của người khác.
 
-## 8. Việc cần làm (chưa code gì theo hướng này, code cũ ở `cmd/syncserver` sẽ viết lại từ đầu)
+## 8. Việc cần làm (chưa code gì theo hướng này, code cũ ở `cmd/server` sẽ viết lại từ đầu)
 1. Thêm dependency SQLite driver (pure Go, không cần cgo) + bcrypt (`golang.org/x/crypto/bcrypt`).
-2. Viết lại `cmd/syncserver`: schema migration, các endpoint ở mục 5.
+2. Viết lại `cmd/server`: schema migration, các endpoint ở mục 5.
 3. Sửa app phía client: bỏ device-key, thêm form đăng nhập/đăng ký trong settings page, lưu token, gọi API mới.
 
 ## 9. Quyết định (đã chốt với user)
@@ -105,11 +105,11 @@ Vì sao SQLite: không cần người dùng tự cài Postgres/MySQL để chạ
 
 ## 10. Bổ sung — Web portal (user + admin)
 
-Server (`cmd/syncserver`) hiện chỉ là API thuần (không có trang nào, gọi `/` sẽ 404). Cần thêm giao diện web thật, do chính server này phục vụ.
+Server (`cmd/server`) hiện chỉ là API thuần (không có trang nào, gọi `/` sẽ 404). Cần thêm giao diện web thật, do chính server này phục vụ.
 
 ### 10.1 Phân quyền admin
 - Dùng chung bảng `users`, thêm cột `is_admin BOOLEAN DEFAULT false`.
-- Không có ai tự nâng quyền qua API — tài khoản admin đầu tiên set bằng tay (sửa trực tiếp DB hoặc 1 lệnh CLI nhỏ `syncserver -make-admin <username>`), tránh lỗ hổng "ai đăng ký cũng thành admin được".
+- Không có ai tự nâng quyền qua API — tài khoản admin đầu tiên set bằng tay (sửa trực tiếp DB hoặc 1 lệnh CLI nhỏ `server.exe -make-admin <username>`), tránh lỗ hổng "ai đăng ký cũng thành admin được".
 
 ### 10.2 Trang người dùng (ai cũng vào được)
 - `/` — trang chủ: nếu chưa đăng nhập → form đăng ký/đăng nhập; nếu đã đăng nhập → thấy GIF hiện tại của mình, nút đổi GIF, nút chia sẻ công khai/gỡ chia sẻ, nút đăng xuất.
@@ -128,22 +128,22 @@ Server (`cmd/syncserver`) hiện chỉ là API thuần (không có trang nào, g
 | DELETE | `/admin/public/{slug}` | admin | Gỡ 1 gif public bất kỳ |
 
 ### 10.5 Công nghệ UI
-- Serve tĩnh từ chính `cmd/syncserver` qua `go:embed`, build bằng Vite (giống `web/` của app desktop, tái dùng style pixel/Tailwind cho nhất quán, nhưng là 1 project Vite riêng vì mục đích khác — không dùng chung code với `web/` của desktop app).
+- Serve tĩnh từ chính `cmd/server` qua `go:embed`, build bằng Vite (giống `web/` của app desktop, tái dùng style pixel/Tailwind cho nhất quán, nhưng là 1 project Vite riêng vì mục đích khác — không dùng chung code với `web/` của desktop app).
 - Không dùng framework nặng (React/Vue) — vẫn vanilla JS như các phần trước, giữ app nhẹ.
 
 ## 11. Việc cần làm (bắt đầu code)
-1. `cmd/syncserver/store.go`: schema (sqlite trước, khung sẵn cho postgres), các hàm `CreateUser`, `GetUserByUsername`, `UpsertCurrentGif`, `GetCurrentGif`, `SetPublic`/`Unpublish`, `GetPublicBySlug`, `ListPublic`, `CreateSession`, `IsSessionValid`, `RevokeSession`.
-2. `cmd/syncserver/auth.go`: bcrypt hash/verify, sign/parse JWT, middleware xác thực.
-3. `cmd/syncserver/handlers.go`: `/auth/register`, `/auth/login`, `/auth/logout`, `/me/gif` (GET/POST), `/me/gif/share`, `/me/gif/unshare`, `/public`, `/public/{slug}`.
+1. `cmd/server/store.go`: schema (sqlite trước, khung sẵn cho postgres), các hàm `CreateUser`, `GetUserByUsername`, `UpsertCurrentGif`, `GetCurrentGif`, `SetPublic`/`Unpublish`, `GetPublicBySlug`, `ListPublic`, `CreateSession`, `IsSessionValid`, `RevokeSession`.
+2. `cmd/server/auth.go`: bcrypt hash/verify, sign/parse JWT, middleware xác thực.
+3. `cmd/server/handlers.go`: `/auth/register`, `/auth/login`, `/auth/logout`, `/me/gif` (GET/POST), `/me/gif/share`, `/me/gif/unshare`, `/public`, `/public/{slug}`.
 4. `go.mod`: thêm `sqlx`, `modernc.org/sqlite`, `golang-jwt/jwt/v5`, `golang.org/x/crypto/bcrypt`.
-5. Xoá code cũ của `cmd/syncserver` (bản device-key, không DB) — thay hoàn toàn.
+5. Xoá code cũ của `cmd/server` (bản device-key, không DB) — thay hoàn toàn.
 6. Sau khi server xong & test: sửa UI web (form đăng ký/đăng nhập, nút đồng bộ/chia sẻ) — làm ở bước sau, báo lại trước khi code UI.
 
 ## 12. Việc cần làm — Portal (bước tiếp theo, đang code)
 1. `store.go`: thêm cột `is_admin`, hàm `ListUsers`, `DeleteUser`, `AdminUnpublish`, cờ `-make-admin <username>` trong `main.go`.
 2. `handlers.go`: thêm `/admin/users` (GET), `/admin/users/{id}` (DELETE), `/admin/public/{slug}` (DELETE) — middleware `requireAdmin` (check `is_admin` sau khi `requireAuth`).
-3. Project Vite mới `cmd/syncserver/portal/` (tách biệt `web/` của desktop app): trang `/` (đăng nhập/đăng ký + quản lý gif của mình), `/gallery` (public, không cần đăng nhập), `/admin` (danh sách user + gif public, nút xoá/gỡ).
-4. `cmd/syncserver/main.go`: `go:embed portal/dist`, serve static tại `/`, `/gallery`, `/admin` (SPA đơn giản, không cần router phức tạp — 3 trang HTML riêng, không SPA).
+3. Project Vite mới `cmd/server/portal/` (tách biệt `web/` của desktop app): trang `/` (đăng nhập/đăng ký + quản lý gif của mình), `/gallery` (public, không cần đăng nhập), `/admin` (danh sách user + gif public, nút xoá/gỡ).
+4. `cmd/server/main.go`: `go:embed portal/dist`, serve static tại `/`, `/gallery`, `/admin` (SPA đơn giản, không cần router phức tạp — 3 trang HTML riêng, không SPA).
 5. Build & test thủ công toàn bộ luồng qua trình duyệt trước khi báo xong.
 
 ## 13. Bổ sung — Nhiều GIF/user (quota) [đã code]
@@ -157,23 +157,23 @@ Thay cho giới hạn 1 GIF/user ở mục 9.3 (đã bỏ):
 ## 14. Bổ sung — Client lấy ảnh từ server (đang làm)
 
 ### 14.1 Vấn đề
-`cmd/syncserver` + `portal` đã xong, nhưng app desktop (`app.go`, trang settings local `web/` ở `localhost:8788`) **chưa hề gọi tới syncserver**. Cần nối client vào, nhưng theo đúng ràng buộc đã chốt:
+`cmd/server` + `portal` đã xong, nhưng app desktop (`app.go`, trang settings local `web/` ở `localhost:8788`) **chưa hề gọi tới server**. Cần nối client vào, nhưng theo đúng ràng buộc đã chốt:
 - Giao diện đăng nhập/token **chỉ sống ở web** (trang settings local, JS chạy trong WebView) — **không sửa `app.go`**, không lưu token ra đĩa phía Go.
-- Token do portal phát ra là để **web local client** tự gọi syncserver lấy ảnh, rồi mới đẩy ảnh đó vào app qua endpoint sẵn có.
+- Token do portal phát ra là để **web local client** tự gọi server lấy ảnh, rồi mới đẩy ảnh đó vào app qua endpoint sẵn có.
 
 ### 14.2 Luồng (browser-redirect, giống `gh auth login`)
 1. Trang settings local (`web/`, `localhost:8788`) có khối mới **"Đồng bộ tài khoản"**.
-2. Chưa liên kết: nhập địa chỉ server, bấm "Liên kết tài khoản" → JS điều hướng tới `{syncServer}/?callback=http://localhost:8788/` (trang đăng nhập của portal nằm ở `/`, không phải `/login`).
+2. Chưa liên kết: nhập địa chỉ server, bấm "Liên kết tài khoản" → JS điều hướng tới `{server}/?callback=http://localhost:8788/` (trang đăng nhập của portal nằm ở `/`, không phải `/login`).
 3. Portal: trang login hiện có nhận thêm query `callback`. Login/đăng ký thành công → **redirect trình duyệt** về `callback` kèm `?token=...` (thay vì chỉ lưu `localStorage` như hiện tại).
 4. Trang settings local nhận lại `?token=...` trên URL của chính nó → JS đọc token, lưu vào `localStorage` của trang này (chỉ tồn tại trong WebView, không phải trên đĩa qua Go).
-5. Đã liên kết: JS gọi `GET {syncServer}/me/gifs` (có CORS `*`) lấy **danh sách** GIF trong thư viện của tài khoản đó, hiện từng cái kèm nút "Dùng ảnh này" — **không có khái niệm ảnh active nào để tự lấy**, user phải tự chọn đúng 1 ảnh.
-6. Bấm "Dùng ảnh này" trên 1 item → JS gọi `GET {syncServer}/me/gifs/{id}/image` lấy blob, rồi `POST` blob đó vào `http://localhost:8788/gif` (endpoint **đã có sẵn** trong `app.go`, multipart field `gif`) — giống hệt như khi user tự chọn file tải lên. App lưu `customGif`, bắn `gif-changed` như luồng cũ, không cần biết gì về syncserver.
+5. Đã liên kết: JS gọi `GET {server}/me/gifs` (có CORS `*`) lấy **danh sách** GIF trong thư viện của tài khoản đó, hiện từng cái kèm nút "Dùng ảnh này" — **không có khái niệm ảnh active nào để tự lấy**, user phải tự chọn đúng 1 ảnh.
+6. Bấm "Dùng ảnh này" trên 1 item → JS gọi `GET {server}/me/gifs/{id}/image` lấy blob, rồi `POST` blob đó vào `http://localhost:8788/gif` (endpoint **đã có sẵn** trong `app.go`, multipart field `gif`) — giống hệt như khi user tự chọn file tải lên. App lưu `customGif`, bắn `gif-changed` như luồng cũ, không cần biết gì về server.
 
 ### 14.3 Việc cần sửa
-- `cmd/syncserver/portal`: trang login đọc query `callback`, sau khi `POST /auth/login` (hoặc `/auth/register`) thành công thì `location.href = callback + '?token=' + token` thay vì chỉ `setToken()` cục bộ.
+- `cmd/server/portal`: trang login đọc query `callback`, sau khi `POST /auth/login` (hoặc `/auth/register`) thành công thì `location.href = callback + '?token=' + token` thay vì chỉ `setToken()` cục bộ.
 - `web/` (local client, Vite project riêng của app desktop): thêm khối "Đồng bộ tài khoản" (`src/sync.js`):
   - Nếu URL hiện tại có `?token=`, lưu vào `localStorage`, xoá token khỏi URL (`history.replaceState`), gọi `GET /me` lấy username để hiển thị, báo đã liên kết tài khoản.
   - Đã liên kết: tải danh sách `GET /me/gifs`, render từng ảnh (thumbnail qua `GET /me/gifs/{id}/image`) kèm nút chọn riêng — không có nút "lấy ảnh" chung nào tự suy ra ảnh nào.
-  - Cần biết địa chỉ `{syncServer}` — thêm 1 input cấu hình lưu trong `localStorage` của trang này (mặc định `http://localhost:9090`, không hardcode cứng vì server có thể deploy chỗ khác).
-- **Không sửa** `app.go` — toàn bộ việc này nằm ở 2 project Vite (`web/`, `cmd/syncserver/portal`).
+  - Cần biết địa chỉ `{server}` — thêm 1 input cấu hình lưu trong `localStorage` của trang này (mặc định `http://localhost:9090`, không hardcode cứng vì server có thể deploy chỗ khác).
+- **Không sửa** `app.go` — toàn bộ việc này nằm ở 2 project Vite (`web/`, `cmd/server/portal`).
 - Ngoài scope đợt này: đẩy ảnh local lên server (2 chiều), tự động polling nền — chỉ làm chọn thủ công 1 chiều (server → client) trước.

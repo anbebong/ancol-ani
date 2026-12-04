@@ -39,7 +39,28 @@ async function setQuota(u, value) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ quota: Number(value) }),
         });
-        notice.value = `Đã đổi quota của ${u.username} thành ${value}`;
+        notice.value = `Đã đổi quota GIF của ${u.username} thành ${value}`;
+        await load();
+    } catch (err) {
+        error.value = errMsg(err);
+        await load();
+    }
+}
+
+async function setWasmQuota(u, value) {
+    error.value = '';
+    notice.value = '';
+    if (String(value).trim() === '' || !Number.isInteger(Number(value))) {
+        await load();
+        return;
+    }
+    try {
+        await api(`/admin/users/${u.id}/wasm-quota`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ quota: Number(value) }),
+        });
+        notice.value = `Đã đổi quota WASM của ${u.username} thành ${value}`;
         await load();
     } catch (err) {
         error.value = errMsg(err);
@@ -141,7 +162,7 @@ async function remove(u) {
       <div class="overflow-x-auto">
         <table class="table">
           <thead>
-            <tr><th>ID</th><th>Username</th><th>Vai trò</th><th>Quota GIF</th><th>Đang có</th><th>Public</th><th></th></tr>
+            <tr><th>ID</th><th>Username</th><th>Vai trò</th><th>Quota GIF</th><th>Đang có</th><th>Quota WASM</th><th>Đang có</th><th>Public</th><th></th></tr>
           </thead>
           <tbody>
             <tr v-for="u in users" :key="u.id" class="hover">
@@ -159,6 +180,11 @@ async function remove(u) {
                   @change="setQuota(u, $event.target.value)"/>
               </td>
               <td>{{ u.gifCount }}</td>
+              <td>
+                <input type="number" min="0" max="50" :value="u.wasmQuota" class="input input-bordered input-xs w-16"
+                  @change="setWasmQuota(u, $event.target.value)"/>
+              </td>
+              <td>{{ u.wasmCount }}</td>
               <td>
                 <Icon v-if="u.hasPublic" name="globe" class="text-success"/>
                 <Icon v-else name="minus" class="opacity-30"/>

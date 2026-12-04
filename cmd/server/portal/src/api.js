@@ -43,7 +43,7 @@ export function tagList(tags) {
     return tags ? tags.split(',').map((t) => '#' + t.trim()).join(' ') : '';
 }
 
-export const PAGE_SIZE = 10;
+export const PAGE_SIZE = 5;
 
 // GIF blobs are immutable once created (sharing/unsharing only changes
 // metadata, never the bytes), so once fetched they're cached in memory
@@ -64,4 +64,18 @@ export function forgetImage(cacheKey) {
     const p = imageCache.get(cacheKey);
     imageCache.delete(cacheKey);
     p?.then((url) => URL.revokeObjectURL(url)).catch(() => {});
+}
+
+// Public/me file endpoints need the Authorization header, so a plain
+// <a href> can't point at them directly: fetch as a blob and trigger the
+// browser's download via a throwaway object URL instead.
+export async function downloadFile(path, filename) {
+    const res = await api(path);
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
 }

@@ -35,6 +35,8 @@ type UserSummary struct {
 	GifQuota  int64  `db:"gif_quota" json:"gifQuota"`
 	GifCount  int64  `db:"gif_count" json:"gifCount"`
 	HasPublic bool   `db:"has_public" json:"hasPublic"`
+	WasmQuota int64  `db:"wasm_quota" json:"wasmQuota"`
+	WasmCount int64  `db:"wasm_count" json:"wasmCount"`
 }
 
 // GifMeta is one GIF slot without its blob - used everywhere except the
@@ -146,8 +148,9 @@ func (s *Store) GetUserByID(id int64) (*User, error) {
 func (s *Store) ListUsers() ([]UserSummary, error) {
 	users := []UserSummary{}
 	err := s.db.Select(&users, `
-		SELECT u.id, u.username, u.created_at, u.is_admin, u.gif_quota,
+		SELECT u.id, u.username, u.created_at, u.is_admin, u.gif_quota, u.wasm_quota,
 		       (SELECT COUNT(*) FROM gifs g WHERE g.user_id = u.id) AS gif_count,
+		       (SELECT COUNT(*) FROM wasm_adapters w WHERE w.user_id = u.id) AS wasm_count,
 		       EXISTS(SELECT 1 FROM gifs g WHERE g.user_id = u.id AND g.is_public = 1) AS has_public
 		FROM users u
 		ORDER BY u.created_at DESC

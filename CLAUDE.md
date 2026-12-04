@@ -11,8 +11,8 @@ Widget GIF/chữ góc màn hình cho Windows (Go + Wails), kèm trang settings l
 | repo root (`app.go`, `main.go`) | App desktop Wails: widget + HTTP server local, port tự dò từ `preferredPort` (48821) nếu bị chiếm (`/gif`, `/text`, `/version`, `/changelog`, `/position`, `/autostart`) | `build/bin/ancol-ani.exe` |
 | `widget/` | UI widget (chỉ `index.html` + `src/gifPlayer.js`) | exe (`widget/dist`) |
 | `settings-ui/` | Trang settings `localhost:<port>` — Vue 3 + Vue Router (hash) | exe (`settings-ui/dist`) |
-| `cmd/syncserver/` | Sync server Go (`:9090`, SQLite `data/`) | `syncserver.exe` |
-| `cmd/syncserver/portal/` | Web portal của server — Vue 3 + Vue Router (hash) | `syncserver.exe` (`portal/dist`) |
+| `cmd/server/` | Sync server Go (`:9090`, SQLite `data/`) | `server.exe` |
+| `cmd/server/portal/` | Web portal của server — Vue 3 + Vue Router (hash) | `server.exe` (`portal/dist`) |
 | `theme/` | **Thiết kế dùng chung** của `settings-ui/` và `portal/`: theme, `pixel.css`, component, `modal.js`, `icons.js`, logo. Import qua `@theme/...`. Không có `package.json`. | — |
 
 ## Quy tắc
@@ -35,7 +35,7 @@ Widget GIF/chữ góc màn hình cho Windows (Go + Wails), kèm trang settings l
 - Máy dev đặt `NODE_ENV=production` → `npm install` bỏ devDependencies. Luôn cài bằng `npm ci --include=dev` (hoặc `npm install --include=dev`).
 - App desktop: `cd settings-ui && npm run build`, `cd widget && npm run build`, rồi `wails build -s` (`-s` vì Wails tự cài npm sẽ thiếu `vite`). Wails CLI nằm ở `<GOPATH>/bin/wails.exe` — đường dẫn `GOPATH` đổi theo máy, luôn tự kiểm tra bằng `go env GOPATH` trước khi gọi, đừng hardcode path.
 - Sau `wails build`, khôi phục file nó tự sửa: `git checkout -- go.mod widget/package.json.md5 widget/wailsjs`.
-- Server: `cd cmd/syncserver/portal && npm run build`, rồi `go run ./cmd/syncserver` (cần thư mục `data/`). Server nhúng `portal/dist` lúc build, sửa portal phải khởi động lại server.
+- Server: `cd cmd/server/portal && npm run build`, rồi `go run ./cmd/server` (cần thư mục `data/`). Server nhúng `portal/dist` lúc build, sửa portal phải khởi động lại server.
 - Cần build lại client thì **tự tắt `ancol-ani.exe`** (cả 2 tiến trình: widget + cửa sổ settings) rồi build, **không cần hỏi** (người dùng đã đồng ý, 2026-11-21; exe đang chạy thì build đè sẽ lỗi). **Không tự mở lại** app sau khi build, để họ tự mở.
 
 ## Production
@@ -59,11 +59,11 @@ Trang **Về Ancol-Ani** có nút "Kiểm tra cập nhật" — chỉ chạy khi
 
 ## Icon
 
-Sinh lại mọi icon từ một ảnh gốc: `scripts/gen-icons.ps1 -Source <png>`, rồi tăng `?v=` ở thẻ icon trong `settings-ui/index.html` và `cmd/syncserver/portal/index.html`. Xem docs/ICONS.md.
+Sinh lại mọi icon từ một ảnh gốc: `scripts/gen-icons.ps1 -Source <png>`, rồi tăng `?v=` ở thẻ icon trong `settings-ui/index.html` và `cmd/server/portal/index.html`. Xem docs/ICONS.md.
 
 ## Git
 
-- Commit theo Conventional Commits, type/scope tiếng Anh, mô tả tiếng Việt (vd `feat(settings-ui): ...`, `fix(desktop): ...`). Scope thường dùng: `desktop`, `settings-ui`, `portal`, `syncserver`, `theme`, `release`.
+- Commit theo Conventional Commits, type/scope tiếng Anh, mô tả tiếng Việt (vd `feat(settings-ui): ...`, `fix(desktop): ...`). Scope thường dùng: `desktop`, `settings-ui`, `portal`, `server`, `theme`, `release`.
 - Làm trên nhánh tính năng, không commit thẳng vào `main`. Chỉ push khi được yêu cầu.
 - Không commit `data/`, các thư mục `dist/`, `node_modules/`.
 

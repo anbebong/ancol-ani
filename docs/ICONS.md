@@ -33,11 +33,11 @@ Hai trang dùng **chung một bộ icon** (xem thư mục `theme/` trong `DEV-NO
 | File | Kích thước | Nền | Dùng ở đâu |
 |---|---|---|---|
 | `theme/assets/logo.png` | 64 (hiện tại) | trong suốt | **Logo trên thanh điều hướng** của cả hai trang, và **cạnh tên Ancol-Ani ở trang đăng nhập** của portal. Hiển thị qua component dùng chung `theme/components/AppLogo.vue` (ô nền sáng do CSS vẽ). Vite nhúng thẳng vào JS dạng base64 vì file nhỏ hơn 4KB. |
-| `cmd/syncserver/portal/public/favicon.ico`<br>`settings-ui/public/favicon.ico` | 16, 32, 48, 64 | **ô nền sáng bo góc** | **Favicon trên tab trình duyệt**: portal (`:9090`) và trang settings (`localhost:8788`). |
-| `cmd/syncserver/portal/public/favicon-32.png`<br>`settings-ui/public/favicon-32.png` | 32 | **ô nền sáng bo góc** | Favicon dạng PNG (trình duyệt hiện đại ưu tiên file này). |
-| `cmd/syncserver/portal/public/apple-touch-icon.png`<br>`settings-ui/public/apple-touch-icon.png` | 180 | **nền sáng kín** | Icon khi "Thêm vào màn hình chính" trên iPhone/iPad. |
+| `cmd/server/portal/public/favicon.ico`<br>`settings-ui/public/favicon.ico` | 16, 32, 48, 64 | **ô nền sáng bo góc** | **Favicon trên tab trình duyệt**: portal (`:9090`) và trang settings (`localhost:8788`). |
+| `cmd/server/portal/public/favicon-32.png`<br>`settings-ui/public/favicon-32.png` | 32 | **ô nền sáng bo góc** | Favicon dạng PNG (trình duyệt hiện đại ưu tiên file này). |
+| `cmd/server/portal/public/apple-touch-icon.png`<br>`settings-ui/public/apple-touch-icon.png` | 180 | **nền sáng kín** | Icon khi "Thêm vào màn hình chính" trên iPhone/iPad. |
 
-Hai thư mục `public/` có file giống hệt nhau. Mỗi project build và nhúng `dist/` riêng (portal vào `syncserver.exe`, trang settings vào `ancol-ani.exe`), mà Vite chỉ chép `public/` của chính project đó, nên mỗi bên phải có một bản. Script ghi cả hai.
+Hai thư mục `public/` có file giống hệt nhau. Mỗi project build và nhúng `dist/` riêng (portal vào `server.exe`, trang settings vào `ancol-ani.exe`), mà Vite chỉ chép `public/` của chính project đó, nên mỗi bên phải có một bản. Script ghi cả hai.
 
 ### Vì sao có chỗ dùng nền sáng, có chỗ không
 
@@ -60,7 +60,7 @@ Không phải icon nhưng cũng là ảnh nhận diện. Có **3 bản giống h
 |---|---|
 | `widget/src/mascot.gif` | **GIF mặc định của widget desktop**. `app.go` nhúng file này bằng `//go:embed` (biến `defaultGif`) và dùng khi người dùng chưa chọn GIF nào. |
 | `mascot.gif` (thư mục gốc) | Bản lưu ở thư mục gốc repo, không có code nào đọc. |
-| `cmd/syncserver/portal/src/assets/mascot.gif` | Mascot nhún nhảy phía trên **card đăng nhập** của portal (`LoginView.vue`). |
+| `cmd/server/portal/src/assets/mascot.gif` | Mascot nhún nhảy phía trên **card đăng nhập** của portal (`LoginView.vue`). |
 
 Script **không** xử lý mascot. Muốn đổi thì copy file GIF mới đè lên cả 3 chỗ. Kích thước nên vuông; GIF của widget bị giới hạn 3MB (`maxGifBytes` trong `app.go`).
 
@@ -91,9 +91,9 @@ Toàn bộ quy trình trên (trừ bước 5 và 7) giờ nằm trong `scripts/g
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts/gen-icons.ps1 -Source logo.png
    ```
-4. **Tăng `?v=`** (vd `?v=2` → `?v=3`) trên các thẻ `<link>` icon trong **cả** `cmd/syncserver/portal/index.html` **và** `settings-ui/index.html`.
+4. **Tăng `?v=`** (vd `?v=2` → `?v=3`) trên các thẻ `<link>` icon trong **cả** `cmd/server/portal/index.html` **và** `settings-ui/index.html`.
 5. Build lại và khởi động lại (xem `DEV-NOTES.md` mục 2, nhớ tắt process cũ trước):
-   - Portal: `cd cmd/syncserver/portal && npm run build`, rồi build và chạy lại syncserver (server nhúng `portal/dist` lúc build).
+   - Portal: `cd cmd/server/portal && npm run build`, rồi build và chạy lại server (server nhúng `portal/dist` lúc build).
    - Trang settings: `cd settings-ui && npm run build`, rồi `wails build -s` (app nhúng `settings-ui/dist`).
    - Icon file .exe: `wails build`.
 6. Kiểm tra: tab trình duyệt của cả hai trang (thử cả giao diện sáng và tối), logo trên thanh điều hướng và trang đăng nhập, icon file `.exe` trong Explorer.

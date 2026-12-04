@@ -152,9 +152,10 @@ func (s *server) handleMe(w http.ResponseWriter, r *http.Request, userID int64) 
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]any{
-		"username": user.Username,
-		"isAdmin":  user.IsAdmin,
-		"gifQuota": user.GifQuota,
+		"username":  user.Username,
+		"isAdmin":   user.IsAdmin,
+		"gifQuota":  user.GifQuota,
+		"wasmQuota": user.WasmQuota,
 	})
 }
 

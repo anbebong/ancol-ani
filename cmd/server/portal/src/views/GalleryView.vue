@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, watch } from 'vue';
-import { api, errMsg, fmtDate, tagList, PAGE_SIZE } from '../api.js';
+import { api, errMsg, fmtDate, tagList, downloadFile, PAGE_SIZE } from '../api.js';
 import Icon from '@theme/components/Icon.vue';
 import Pager from '@theme/components/Pager.vue';
 import GifImage from '../components/GifImage.vue';
@@ -104,6 +104,13 @@ watch(wasmQ, () => {
 watch(wasmSort, () => loadWasm(1));
 onMounted(() => loadWasm(1));
 
+function downloadGif(e) {
+    downloadFile('/public/' + e.slug, (e.name || e.slug) + '.gif');
+}
+function downloadWasm(w) {
+    downloadFile('/public/wasm/' + w.slug, (w.name || w.slug) + '.wasm');
+}
+
 const wasmStarBusy = ref({});
 async function toggleWasmStar(w) {
     if (wasmStarBusy.value[w.slug]) return;
@@ -163,7 +170,11 @@ async function toggleWasmStar(w) {
             <p v-if="e.tags" class="text-xs text-secondary truncate">{{ tagList(e.tags) }}</p>
             <p class="text-xs text-base-content/60 truncate">bởi {{ e.username }}</p>
             <p class="text-[10px] text-base-content/40">{{ fmtDate(e.updatedAt) }}</p>
-          </div>        </div>
+          </div>
+          <button type="button" class="btn btn-ghost border-2 border-neutral btn-sm gap-1" title="Tải xuống" @click="downloadGif(e)">
+            <Icon name="download" :size="14"/> Tải xuống
+          </button>
+        </div>
       </div>
     </div>
 

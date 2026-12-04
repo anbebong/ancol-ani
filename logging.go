@@ -2,7 +2,7 @@ package main
 
 // Single shared log file for the widget process + its local HTTP server
 // (not the settings window process - main.go spawns that separately as
-// `<exe> settings`, see runSettingsApp - and not cmd/syncserver, which has
+// `<exe> settings`, see runSettingsApp - and not cmd/server, which has
 // its own unrelated stdout logging). Replaces the old debugLogEmit, which
 // was TEMPORARY and only ever logged emitServerText calls: this one is
 // meant to stay, is leveled/timestamped, and caps its own size instead of

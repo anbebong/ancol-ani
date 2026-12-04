@@ -13,7 +13,7 @@ import (
 
 // Upload validation for text-adapter .wasm files - mirrors the client-side
 // contract in wasmsource.go (loadWasmAdapter + validateAdapterInfo) but
-// lives in this separate `main` package (cmd/syncserver can't import the
+// lives in this separate `main` package (cmd/server can't import the
 // root package), so the ABI checks are intentionally duplicated here.
 //
 // This validator NEVER calls configure()/poll() on the module - only

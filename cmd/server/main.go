@@ -1,4 +1,4 @@
-// syncserver is the backend for ancol-ani's account-based sync & public
+// server is the backend for ancol-ani's account-based sync & public
 // sharing. It's a standalone service (not something that runs on a
 // client's machine) - run it locally for development, or point it at a
 // real DSN/driver to deploy it for real; business logic doesn't change
@@ -14,7 +14,7 @@
 //
 // Run for local testing:
 //
-//	go run ./cmd/syncserver
+//	go run ./cmd/server
 package main
 
 import (
@@ -184,7 +184,7 @@ func main() {
 	mux.HandleFunc("/api/tools/split", s.withCORS(withToolLimits(handleToolSplit)))
 	mux.HandleFunc("/api/tools/caption", s.withCORS(withToolLimits(handleToolCaption)))
 
-	log.Printf("syncserver listening on %s (driver=%s)", addr, driver)
+	log.Printf("server listening on %s (driver=%s)", addr, driver)
 	log.Fatal(http.ListenAndServe(addr, mux))
 }
 

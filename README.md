@@ -22,13 +22,13 @@ Chi tiết kiến trúc, build, API, luồng liên kết tài khoản: xem [CLAU
 | repo root (`app.go`, `main.go`) | App desktop Wails: widget + server local |
 | `widget/` | UI widget (GIF + chữ) |
 | `settings-ui/` | Trang settings local — Vue 3 |
-| `cmd/syncserver/` | Sync server Go (đồng bộ/chia sẻ GIF qua tài khoản) |
-| `cmd/syncserver/portal/` | Web portal của sync server — Vue 3 |
+| `cmd/server/` | Sync server Go (đồng bộ/chia sẻ GIF qua tài khoản) |
+| `cmd/server/portal/` | Web portal của sync server — Vue 3 |
 | `theme/` | Thiết kế dùng chung giữa `settings-ui/` và `portal/` |
 
 ## Phát triển
 
-Máy dev đặt `NODE_ENV=production` thì cần cài bằng `npm ci --include=dev` (hoặc `npm install --include=dev`) cho cả `settings-ui/`, `widget/` và `cmd/syncserver/portal/`.
+Máy dev đặt `NODE_ENV=production` thì cần cài bằng `npm ci --include=dev` (hoặc `npm install --include=dev`) cho cả `settings-ui/`, `widget/` và `cmd/server/portal/`.
 
 ```sh
 # App desktop
@@ -37,8 +37,8 @@ cd ../widget && npm run build
 wails build -s   # -s vì Wails tự cài npm sẽ thiếu vite
 
 # Sync server
-cd cmd/syncserver/portal && npm run build
-go run ./cmd/syncserver
+cd cmd/server/portal && npm run build
+go run ./cmd/server
 ```
 
 Build xong, khôi phục file Wails tự sửa: `git checkout -- go.mod widget/package.json.md5 widget/wailsjs`.
