@@ -67,7 +67,7 @@ body {
    chosen color preset (unlike --grad-accent, which is now a flat
    theme-following color for buttons/tabs/etc). */
 .gradient-text {
-  background: linear-gradient(135deg, #5c3eeb, #ff6bd6);
+  background: linear-gradient(135deg, #ff6bd6, #5c3eeb);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

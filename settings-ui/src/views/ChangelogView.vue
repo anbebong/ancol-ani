@@ -13,6 +13,9 @@ const releases = ref([]);
 const loading = ref(true);
 const failed = ref(false);
 const checkingUpdate = ref(false);
+const PAGE_SIZE = 5;
+const visibleCount = ref(PAGE_SIZE);
+function showMore() { visibleCount.value += PAGE_SIZE; }
 
 // Manual only, per request - no background polling. Hits the widget's
 // own local /check-update (app.go), which in turn calls the public sync
@@ -57,7 +60,20 @@ async function checkForUpdate() {
 async function scrollToSection(section) {
     if (!section) return;
     await nextTick();
-    document.getElementById(`section-${section}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const el = document.getElementById(`section-${section}`);
+    if (!el) return;
+    // Scroll .app-scroll directly instead of el.scrollIntoView(): under the
+    // settings page's #app scale() transform (uiScale.js), WebView2 can
+    // resolve scrollIntoView's nearest-scrollable-ancestor search to the
+    // root document instead of .app-scroll, scrolling the whole page (incl.
+    // the header, which should never move) instead of just this container.
+    const container = el.closest('.app-scroll');
+    if (container) {
+        const top = el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
+        container.scrollTo({ top, behavior: 'smooth' });
+    } else {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
 }
 
 // Watches the query too, not just onMounted: clicking the other footer
@@ -147,7 +163,7 @@ const policyContact = 'angokodau@gmail.com';
       </button>
     </PageHeader>
 
-    <div id="section-policy" class="card bg-base-100 max-w-3xl">
+    <div id="section-policy" class="card bg-base-100">
       <div class="card-body gap-4">
         <h2 class="text-xl font-extrabold flex items-center gap-2">
           <Icon name="shield"/> Chính sách bảo mật & quyền riêng tư
@@ -176,8 +192,8 @@ const policyContact = 'angokodau@gmail.com';
       <p>{{ t('changelogError') }}</p>
     </div>
 
-    <div v-else id="section-version" class="flex flex-col gap-3 max-w-3xl">
-      <div v-for="r in releases" :key="r.version" class="card bg-base-100" :class="{ 'release-current': r.version === appInfo.version }">
+    <div v-else id="section-version" class="flex flex-col gap-3">
+      <div v-for="r in releases.slice(0, visibleCount)" :key="r.version" class="card bg-base-100" :class="{ 'release-current': r.version === appInfo.version }">
         <button type="button" class="release-row" :aria-expanded="!!expanded[r.version]"
           :aria-controls="'release-' + r.version" :title="t('changelogToggle')" @click="toggleRelease(r.version)">
           <span class="text-lg font-extrabold flex items-center gap-2">
@@ -206,6 +222,10 @@ const policyContact = 'angokodau@gmail.com';
           </div>
         </div>
       </div>
+
+      <button v-if="visibleCount < releases.length" type="button" class="btn btn-ghost btn-sm self-center gap-1" @click="showMore">
+        <Icon name="chevron-down"/> {{ t('changelogShowMore') }}
+      </button>
     </div>
   </div>
 </template>

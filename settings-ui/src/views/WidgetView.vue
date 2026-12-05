@@ -704,7 +704,10 @@ async function resetHover() {
                 <h2 class="font-bold flex items-center gap-2 section-title"><Icon name="power"/> {{ t('autoStartLabel') }}</h2>
                 <p class="text-xs text-base-content/60">{{ t('autoStartHint') }}</p>
               </span>
-              <input type="checkbox" class="toggle toggle-primary toggle-sm shrink-0" :checked="autoStart" @change="setAutoStart($event.target.checked)" :aria-label="t('autoStartLabel')"/>
+              <span class="flex flex-col items-center gap-1 shrink-0">
+                <input type="checkbox" class="toggle toggle-primary toggle-sm" :checked="autoStart" @change="setAutoStart($event.target.checked)" :aria-label="t('autoStartLabel')"/>
+                <span class="text-[0.65rem] font-semibold" :class="autoStart ? 'text-success' : 'text-base-content/50'">{{ autoStart ? t('autoStartOn') : t('autoStartOff') }}</span>
+              </span>
             </label>
           </div>
         </div>

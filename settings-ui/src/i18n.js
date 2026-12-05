@@ -51,6 +51,8 @@ export const translations = {
         positionBR: 'Dưới phải',
         autoStartLabel: 'Khởi động cùng Windows',
         autoStartHint: 'Tự mở widget mỗi khi bạn đăng nhập vào máy.',
+        autoStartOn: 'Đang bật',
+        autoStartOff: 'Đang tắt',
         gifLabel: 'Ảnh GIF',
         gifCurrent: 'Đang hiển thị',
         dropzoneDefault: 'Kéo thả file GIF vào đây',
@@ -200,6 +202,7 @@ export const translations = {
         changelogItems: '{n} thay đổi',
         changelogToggle: 'Bấm để xem chi tiết',
         changelogError: 'Không tải được changelog.',
+        changelogShowMore: 'Xem thêm phiên bản cũ hơn',
         changelogNewDot: 'Có phiên bản mới, xem thay đổi',
 
         modalCancel: 'Hủy',
@@ -256,6 +259,8 @@ export const translations = {
         positionBR: 'Bottom right',
         autoStartLabel: 'Start with Windows',
         autoStartHint: 'Open the widget automatically whenever you log in.',
+        autoStartOn: 'On',
+        autoStartOff: 'Off',
         gifLabel: 'GIF image',
         gifCurrent: 'Now showing',
         dropzoneDefault: 'Drop a GIF file here',
@@ -397,6 +402,7 @@ export const translations = {
         changelogItems: '{n} changes',
         changelogToggle: 'Click to show details',
         changelogError: 'Could not load the changelog.',
+        changelogShowMore: 'Show older versions',
         changelogNewDot: 'New version available, see what changed',
 
         modalCancel: 'Cancel',
